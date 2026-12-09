@@ -1,27 +1,140 @@
 import React, { useEffect, useState } from "react";
+import { supabase } from "../supabaseClient";
 import "./AccountInformation.css";
 
 function AccountInformation() {
   const [user, setUser] = useState(null);
+const [loading, setLoading] = useState(true);
+const [error, setError] = useState("");
+const [editing, setEditing] = useState(false);
+const [editForm, setEditForm] = useState({
+  fullName: "",
+  phoneNumber: "",
+});
+const [currentPassword, setCurrentPassword] = useState("");
+const [saving, setSaving] = useState(false);
+const [updateMessage, setUpdateMessage] = useState("");
+const [updateError, setUpdateError] = useState("");
 
-  useEffect(() => {
-    const loggedInUser = JSON.parse(
-      sessionStorage.getItem("studyvaultLoggedIn")
-    );
+  // =====================================
+  // LOAD USER FROM SUPABASE
+  // =====================================
 
-    const users =
-      JSON.parse(localStorage.getItem("studyvaultUsers")) || [];
+useEffect(() => {
+  const loadUser = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    if (loggedInUser) {
-      const currentUser = users.find(
-        (u) => u.studentId === loggedInUser.studentId
-      );
+      const {
+        data: { user: authUser },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-      if (currentUser) {
-        setUser(currentUser);
+      if (authError) {
+        console.error("AUTH ERROR:", authError);
+        setError("Unable to load your account session.");
+        return;
       }
+
+      if (!authUser) {
+        console.error("NO AUTH USER FOUND");
+        setError("No logged-in account was found. Please log in again.");
+        return;
+      }
+
+      console.log("AUTH USER:", authUser);
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select(`
+          id,
+          full_name,
+          student_id,
+          email,
+          phone,
+          programme,
+          profile_photo,
+          trial_used,
+          trial_start_date,
+          trial_end_date,
+          subscription_status,
+          subscription_plan,
+          subscription_start_date,
+          subscription_end_date,
+          payment_amount,
+          payment_method,
+          transaction_id,
+          payment_date
+        `)
+        .eq("id", authUser.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("PROFILE ERROR:", profileError);
+        setError("Unable to load your account information.");
+        return;
+      }
+
+      if (!profile) {
+        console.error(
+          "NO PROFILE FOUND FOR AUTH USER:",
+          authUser.id
+        );
+
+        setError(
+          "Your account profile could not be found."
+        );
+        return;
+      }
+
+      console.log("PROFILE:", profile);
+
+      const formattedUser = {
+        id: profile.id,
+        fullName: profile.full_name,
+        studentId: profile.student_id,
+        email: profile.email,
+        phoneNumber: profile.phone,
+        programme: profile.programme,
+
+        profilePicture: profile.profile_photo,
+
+        trialUsed: profile.trial_used,
+        trialStart: profile.trial_start_date,
+        trialStartDate: profile.trial_start_date,
+        trialEndDate: profile.trial_end_date,
+
+        subscriptionStatus: profile.subscription_status,
+        subscriptionPlan: profile.subscription_plan,
+        subscriptionStartDate: profile.subscription_start_date,
+        subscriptionEndDate: profile.subscription_end_date,
+
+        paymentAmount: profile.payment_amount,
+        paymentMethod: profile.payment_method,
+        transactionId: profile.transaction_id,
+        paymentDate: profile.payment_date,
+      };
+
+      setUser(formattedUser);
+
+      sessionStorage.setItem(
+        "studyvaultLoggedIn",
+        JSON.stringify(formattedUser)
+      );
+    } catch (error) {
+      console.error("LOAD ACCOUNT ERROR:", error);
+      setError("Something went wrong while loading your account.");
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  };
+
+  loadUser();
+}, []);
+  // =====================================
+  // CHANGE PROFILE PICTURE
+  // =====================================
 
   const handlePictureChange = (e) => {
     const file = e.target.files[0];
@@ -33,83 +146,251 @@ function AccountInformation() {
       return;
     }
 
+    // Keep image size reasonable
+    if (file.size > 2 * 1024 * 1024) {
+      alert("Please select an image smaller than 2 MB.");
+      return;
+    }
+
     const reader = new FileReader();
 
-    reader.onloadend = () => {
+    reader.onloadend = async () => {
+      try {
+        const profilePicture = reader.result;
+
+        const {
+          data: { user: authUser },
+        } = await supabase.auth.getUser();
+
+        if (!authUser) {
+          alert("Your session has expired. Please log in again.");
+          return;
+        }
+
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            profile_photo: profilePicture,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", authUser.id);
+
+        if (error) {
+          console.error("PROFILE PHOTO ERROR:", error);
+          alert("Could not update your profile picture.");
+          return;
+        }
+
+        const updatedUser = {
+          ...user,
+          profilePicture: profilePicture,
+        };
+
+        setUser(updatedUser);
+
+        sessionStorage.setItem(
+          "studyvaultLoggedIn",
+          JSON.stringify(updatedUser)
+        );
+
+        alert("Profile picture updated successfully.");
+      } catch (error) {
+        console.error("PROFILE PICTURE ERROR:", error);
+        alert("Something went wrong while updating your picture.");
+      }
+    };
+
+    reader.readAsDataURL(file);
+
+  };
+  // =====================================
+// EDIT ACCOUNT INFORMATION
+// =====================================
+
+const startEditing = () => {
+  setEditForm({
+    fullName: user.fullName || "",
+    phoneNumber: user.phoneNumber || "",
+  });
+
+  setCurrentPassword("");
+  setUpdateMessage("");
+  setUpdateError("");
+  setEditing(true);
+};
+
+const cancelEditing = () => {
+  setEditing(false);
+  setCurrentPassword("");
+  setUpdateError("");
+  setUpdateMessage("");
+};
+
+const saveAccountChanges = async () => {
+  setUpdateError("");
+  setUpdateMessage("");
+
+  if (!editForm.fullName.trim()) {
+    setUpdateError("Please enter your full name.");
+    return;
+  }
+
+  if (!/^\d{10}$/.test(editForm.phoneNumber)) {
+    setUpdateError("Phone number must contain exactly 10 digits.");
+    return;
+  }
+
+  if (!currentPassword) {
+    setUpdateError("Please enter your current password.");
+    return;
+  }
+
+  setSaving(true);
+
+  try {
+    const { data, error: functionError } =
+      await supabase.functions.invoke("student-update-profile", {
+        body: {
+          fullName: editForm.fullName.trim(),
+          phoneNumber: editForm.phoneNumber.trim(),
+          currentPassword,
+        },
+      });
+
+    if (functionError) {
+      console.error("ACCOUNT UPDATE ERROR:", functionError);
+      throw new Error("Could not update your account information.");
+    }
+
+    if (!data?.success) {
+      throw new Error(
+        data?.message || "Account update failed."
+      );
+    }
+
+    if (data.profile) {
       const updatedUser = {
         ...user,
-        profilePicture: reader.result,
+        fullName: data.profile.fullName,
+        phoneNumber: data.profile.phoneNumber,
       };
 
-      const users =
-        JSON.parse(localStorage.getItem("studyvaultUsers")) || [];
-
-      const updatedUsers = users.map((u) =>
-        u.studentId === user.studentId ? updatedUser : u
-      );
-
-      localStorage.setItem(
-        "studyvaultUsers",
-        JSON.stringify(updatedUsers)
-      );
+      setUser(updatedUser);
 
       sessionStorage.setItem(
         "studyvaultLoggedIn",
         JSON.stringify(updatedUser)
       );
+    }
 
-      setUser(updatedUser);
-    };
+    setEditing(false);
+    setCurrentPassword("");
 
-    reader.readAsDataURL(file);
-  };
+    setUpdateMessage(
+      data.message || "Account information updated successfully."
+    );
+
+  } catch (err) {
+    console.error("SAVE ACCOUNT ERROR:", err);
+    setUpdateError(err.message);
+  } finally {
+    setSaving(false);
+  }
+};
+
+  // =====================================
+  // GET SUBSCRIPTION STATUS
+  // =====================================
 
   const getSubscriptionStatus = () => {
     if (!user) return "Trial";
 
-    if (user.subscriptionActive === true) {
-      if (user.subscriptionExpiry) {
-        return new Date(user.subscriptionExpiry) >= new Date()
-          ? "Active"
-          : "Expired";
+    const now = Date.now();
+
+    // PAID SUBSCRIPTION
+    if (
+      user.subscriptionStatus === "active" &&
+      user.subscriptionEndDate
+    ) {
+      const subscriptionEnd = new Date(
+        user.subscriptionEndDate
+      ).getTime();
+
+      if (now < subscriptionEnd) {
+        return "Active";
       }
 
-      return "Active";
+      return "Expired";
     }
 
-    if (user.subscriptionExpiry) {
-      return new Date(user.subscriptionExpiry) >= new Date()
-        ? "Active"
-        : "Expired";
+    // FREE TRIAL
+    if (
+      user.trialUsed === true &&
+      user.trialEndDate
+    ) {
+      const trialEnd = new Date(
+        user.trialEndDate
+      ).getTime();
+
+      if (now < trialEnd) {
+        return "Trial";
+      }
+
+      return "Expired";
     }
 
-    if (user.trialStart) {
-      const trialEnd = new Date(user.trialStart);
-      trialEnd.setDate(trialEnd.getDate() + 7);
-
-      return new Date() <= trialEnd ? "Trial" : "Expired";
-    }
-
-    return user.trialUsed ? "Expired" : "Trial";
+    return "Trial";
   };
 
-  if (!user) {
-    return (
-      <div className="account-page">
-        <div className="account-loading">
-          Loading account information...
-        </div>
+  // =====================================
+  // LOADING
+  // =====================================
+
+ if (loading) {
+  return (
+    <div className="account-page">
+      <div className="account-loading">
+        Loading account information...
       </div>
-    );
-  }
+    </div>
+  );
+}
+
+if (error) {
+  return (
+    <div className="account-page">
+      <div className="account-loading">
+        {error}
+      </div>
+    </div>
+  );
+}
+
+if (!user) {
+  return (
+    <div className="account-page">
+      <div className="account-loading">
+        Account information is unavailable.
+      </div>
+    </div>
+  );
+}
+  // =====================================
+  // USER INFORMATION
+  // =====================================
 
   const fullName =
-    user.fullName || user.name || "Student";
+    user.fullName || "Student";
 
   const programme =
-    user.programme || user.program || "Not specified";
+    user.programme || "Not specified";
 
-  const subscriptionStatus = getSubscriptionStatus();
+  const subscriptionStatus =
+    getSubscriptionStatus();
+
+  // =====================================
+  // PAGE
+  // =====================================
 
   return (
     <div className="account-page">
@@ -129,6 +410,7 @@ function AccountInformation() {
           <div className="profile-picture-container">
 
             <div className="profile-picture">
+
               {user.profilePicture ? (
                 <img
                   src={user.profilePicture}
@@ -139,6 +421,7 @@ function AccountInformation() {
                   {fullName.charAt(0).toUpperCase()}
                 </span>
               )}
+
             </div>
 
             <label
@@ -160,6 +443,7 @@ function AccountInformation() {
           </div>
 
           <div className="profile-name-section">
+
             <h1>{fullName}</h1>
 
             <p>{programme}</p>
@@ -169,6 +453,7 @@ function AccountInformation() {
             >
               {subscriptionStatus} Subscription
             </span>
+
           </div>
 
         </div>
@@ -182,56 +467,164 @@ function AccountInformation() {
             Your registered StudyVault CBU account information.
           </p>
 
-          {/* INFORMATION GRID */}
-          <div className="profile-info-grid">
+       {/* INFORMATION GRID */}
+<div className="profile-info-section">
 
-            <div className="profile-info-item">
-              <span>Full Name</span>
-              <strong>{fullName}</strong>
-            </div>
+  {!editing ? (
+    <>
+      <div className="profile-info-grid">
 
-            <div className="profile-info-item">
-              <span>Student ID</span>
-              <strong>
-                {user.studentId || "Not specified"}
-              </strong>
-            </div>
+        <div className="profile-info-item">
+          <span>Full Name</span>
+          <strong>{fullName}</strong>
+        </div>
 
-            <div className="profile-info-item">
-              <span>Phone Number</span>
-              <strong>
-                {user.phoneNumber || "Not specified"}
-              </strong>
-            </div>
+        <div className="profile-info-item">
+          <span>Student ID</span>
+          <strong>{user.studentId || "Not specified"}</strong>
+        </div>
 
-            <div className="profile-info-item">
-              <span>Programme</span>
-              <strong>{programme}</strong>
-            </div>
+        <div className="profile-info-item">
+          <span>Phone Number</span>
+          <strong>{user.phoneNumber || "Not specified"}</strong>
+        </div>
 
-          </div>
+        <div className="profile-info-item">
+          <span>Programme</span>
+          <strong>{programme}</strong>
+        </div>
+
+      </div>
+
+      <button
+        className="edit-account-btn"
+        onClick={startEditing}
+      >
+        Edit Account Information
+      </button>
+    </>
+  ) : (
+
+    <div className="account-edit-form">
+
+      <h3>Edit Account Information</h3>
+
+      <label>Full Name</label>
+      <input
+        type="text"
+        value={editForm.fullName}
+        onChange={(e) =>
+          setEditForm({
+            ...editForm,
+            fullName: e.target.value,
+          })
+        }
+        placeholder="Enter your full name"
+      />
+
+      <label>Phone Number</label>
+      <input
+        type="tel"
+        value={editForm.phoneNumber}
+        onChange={(e) =>
+          setEditForm({
+            ...editForm,
+            phoneNumber: e.target.value,
+          })
+        }
+        placeholder="Enter your phone number"
+        maxLength="10"
+      />
+
+      <label>Student ID</label>
+      <input
+        type="text"
+        value={user.studentId || ""}
+        disabled
+      />
+
+      <label>Programme</label>
+      <input
+        type="text"
+        value={programme || ""}
+        disabled
+      />
+
+      <label>Current Password</label>
+      <input
+        type="password"
+        value={currentPassword}
+        onChange={(e) =>
+          setCurrentPassword(e.target.value)
+        }
+        placeholder="Enter your current password"
+      />
+
+      {updateError && (
+        <p className="account-update-error">
+          {updateError}
+        </p>
+      )}
+
+      {updateMessage && (
+        <p className="account-update-success">
+          {updateMessage}
+        </p>
+      )}
+
+      <div className="account-edit-buttons">
+
+        <button
+          onClick={saveAccountChanges}
+          disabled={saving}
+          className="save-account-btn"
+        >
+          {saving ? "Saving..." : "Save Changes"}
+        </button>
+
+        <button
+          onClick={cancelEditing}
+          disabled={saving}
+          className="cancel-account-btn"
+        >
+          Cancel
+        </button>
+
+      </div>
+
+    </div>
+  )}
+
+</div>
 
           {/* SUBSCRIPTION */}
           <div className="subscription-section">
 
             <div className="section-title">
+
               <h2>Subscription</h2>
+
               <span
                 className={`subscription-status ${subscriptionStatus.toLowerCase()}`}
               >
                 {subscriptionStatus}
               </span>
+
             </div>
 
             <div className="subscription-row">
 
               <div>
                 <span>Account Type</span>
-                <strong>Student Account</strong>
+
+                <strong>
+                  Student Account
+                </strong>
               </div>
 
               <div>
                 <span>StudyVault Access</span>
+
                 <strong>
                   {subscriptionStatus === "Expired"
                     ? "Access Expired"

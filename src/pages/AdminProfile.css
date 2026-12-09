@@ -1,0 +1,401 @@
+/* =====================================
+   STUDYVAULT ADMIN PROFILE PAGE
+===================================== */
+
+.admin-profile-page {
+  min-height: 100vh;
+  background: #f4f7fb;
+  padding: 30px;
+  color: #172d55;
+  font-family: Arial, sans-serif;
+}
+
+.admin-profile-header {
+  margin-bottom: 25px;
+}
+
+.admin-back-button {
+  background: transparent;
+  border: none;
+  color: #36ad70;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.admin-profile-header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.admin-profile-header p {
+  color: #718096;
+  margin-top: 8px;
+}
+
+.admin-profile-card {
+  max-width: 1000px;
+  margin: auto;
+  background: white;
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 5px 25px rgba(23, 45, 85, 0.08);
+}
+
+.admin-profile-cover {
+  height: 150px;
+  background: linear-gradient(120deg, #172d55, #36ad70);
+}
+
+.admin-profile-main {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 30px 25px;
+  margin-top: -45px;
+  position: relative;
+}
+
+.admin-profile-avatar {
+  width: 110px;
+  height: 110px;
+  min-width: 110px;
+  border-radius: 50%;
+  background: #36ad70;
+  border: 5px solid white;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 38px;
+  font-weight: bold;
+  overflow: hidden;
+}
+
+.admin-profile-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.admin-profile-heading {
+  padding-top: 45px;
+}
+
+.admin-profile-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.admin-profile-name-row h2 {
+  margin: 0;
+  font-size: 23px;
+}
+
+.admin-profile-heading p {
+  color: #718096;
+  margin: 7px 0;
+}
+
+.admin-owner-badge {
+  background: #fff1c7;
+  color: #986900;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.admin-role-badge {
+  display: inline-block;
+  background: #e8f7ef;
+  color: #238653;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.admin-profile-details,
+.admin-security-section {
+  padding: 25px 30px;
+  border-top: 1px solid #edf0f5;
+}
+
+.admin-profile-details h3,
+.admin-security-section h3 {
+  margin: 0 0 22px;
+  font-size: 18px;
+}
+
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 22px;
+}
+
+.admin-detail-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.admin-detail-item span {
+  color: #8994a7;
+  font-size: 12px;
+}
+
+.admin-detail-item strong {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.admin-detail-item .admin-id {
+  font-size: 12px;
+}
+
+.admin-verified {
+  color: #26965c;
+}
+
+.admin-security-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 18px 0;
+  border-top: 1px solid #edf0f5;
+}
+
+.admin-security-item p {
+  color: #8994a7;
+  font-size: 13px;
+  margin: 6px 0 0;
+}
+
+.admin-security-item button {
+  background: #172d55;
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-security-item button:hover {
+  background: #36ad70;
+}
+
+.admin-profile-loading {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #172d55;
+  font-weight: bold;
+}
+
+.admin-profile-error {
+  color: #d93025;
+  margin-bottom: 15px;
+}
+
+/* MOBILE RESPONSIVENESS */
+
+@media (max-width: 600px) {
+  .admin-profile-page {
+    padding: 18px 12px;
+  }
+
+  .admin-profile-header h1 {
+    font-size: 23px;
+  }
+
+  .admin-profile-cover {
+    height: 110px;
+  }
+
+  .admin-profile-main {
+    padding: 0 15px 20px;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .admin-profile-avatar {
+    width: 80px;
+    height: 80px;
+    min-width: 80px;
+    font-size: 28px;
+  }
+
+  .admin-profile-heading {
+    padding-top: 45px;
+    min-width: 0;
+  }
+
+  .admin-profile-name-row h2 {
+    font-size: 17px;
+  }
+
+  .admin-profile-heading p {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-profile-details,
+  .admin-security-section {
+    padding: 20px 15px;
+  }
+
+  .admin-detail-grid {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .admin-security-item {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+/* ADMIN PROFILE PHOTO UPLOAD */
+
+.admin-avatar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-change-photo {
+  background: #172d55;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-change-photo:hover {
+  background: #36ad70;
+}
+
+.admin-change-photo:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-photo-message {
+  font-size: 12px;
+  color: #26965c;
+  text-align: center;
+  max-width: 180px;
+}
+/* =====================================
+   ADMIN CHANGE PASSWORD POPUP
+===================================== */
+
+.admin-password-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(10, 25, 50, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 15px;
+}
+
+.admin-password-modal {
+  width: 100%;
+  max-width: 430px;
+  background: white;
+  padding: 30px;
+  border-radius: 15px;
+  position: relative;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+}
+
+.admin-password-modal h2 {
+  color: #172d55;
+  margin: 0 0 8px;
+}
+
+.admin-password-modal > p {
+  color: #718096;
+  font-size: 13px;
+  margin-bottom: 25px;
+}
+
+.admin-password-close {
+  position: absolute;
+  top: 12px;
+  right: 15px;
+  border: none;
+  background: transparent;
+  color: #172d55;
+  font-size: 27px;
+  cursor: pointer;
+}
+
+.admin-password-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.admin-password-modal label {
+  color: #172d55;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.admin-password-modal input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #dce3ed;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+  margin-bottom: 10px;
+}
+
+.admin-password-modal input:focus {
+  border-color: #36ad70;
+  box-shadow: 0 0 0 2px rgba(54, 173, 112, 0.12);
+}
+
+.admin-password-modal form > button {
+  background: #172d55;
+  color: white;
+  border: none;
+  padding: 13px;
+  border-radius: 7px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+.admin-password-modal form > button:hover {
+  background: #36ad70;
+}
+
+.admin-password-modal form > button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-password-message {
+  font-size: 13px;
+  color: #26965c;
+  overflow-wrap: anywhere;
+}

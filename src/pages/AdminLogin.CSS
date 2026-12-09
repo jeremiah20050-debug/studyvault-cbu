@@ -1,0 +1,549 @@
+/* =========================================
+   STUDYVAULT ADMIN LOGIN
+========================================= */
+
+.admin-login-page {
+  min-height: 100vh;
+  width: 100%;
+  box-sizing: border-box;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  padding: 20px;
+
+  background-image:
+    linear-gradient(
+      rgba(10, 32, 65, 0.20),
+      rgba(10, 32, 65, 0.20)
+    ),
+    url("/cbu-main-campus.png");
+
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+
+  overflow-y: auto;
+}
+
+
+/* CARD */
+
+.admin-login-card {
+  width: 100%;
+  max-width: 500px;
+
+  padding: 20px 28px 17px;
+
+  box-sizing: border-box;
+
+  background: rgba(255, 255, 255, 0.40);
+
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+
+  border: 1px solid rgba(255, 255, 255, 0.45);
+
+  border-radius: 18px;
+
+  box-shadow:
+    0 12px 35px rgba(0, 0, 0, 0.22);
+
+  position: relative;
+  z-index: 5;
+}
+
+
+/* LOGO */
+
+.admin-logo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  gap: 9px;
+  margin-bottom: 7px;
+}
+
+.admin-logo img {
+  width: 55px;
+  height: 55px;
+
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.admin-logo-text {
+  text-align: center;
+}
+
+.admin-logo-text h1 {
+  margin: 0;
+
+  color: #172d55;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.5px;
+}
+
+.admin-logo-text span {
+  display: block;
+  margin-top: 2px;
+
+  color: #36ad70;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+
+/* HEADING */
+
+.admin-heading {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.admin-heading h2 {
+  margin: 0;
+
+  color: #172d55;
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.admin-heading p {
+  margin: 4px 0 0;
+
+  color: #344968;
+  font-size: 12px;
+}
+
+
+/* INPUTS */
+
+.admin-input-group {
+  margin-bottom: 15px;
+}
+
+.admin-input-group input {
+  width: 100%;
+  height: 42px;
+
+  box-sizing: border-box;
+  padding: 0 11px;
+
+  border: 1px solid rgba(23, 45, 85, 0.25);
+  border-radius: 8px;
+
+  background: rgba(255, 255, 255, 0.55);
+
+  color: #172d55;
+  font-size: 13px;
+
+  outline: none;
+  transition: 0.2s ease;
+}
+
+.admin-input-group input:focus {
+  background: rgba(255, 255, 255, 0.75);
+
+  border-color: #36ad70;
+
+  box-shadow:
+    0 0 0 2px rgba(54, 173, 112, 0.13);
+}
+
+
+/* FLOATING LABELS */
+
+.floating-field {
+  position: relative;
+}
+
+.floating-field input {
+  position: relative;
+  z-index: 1;
+}
+
+.floating-field label {
+  position: absolute;
+
+  left: 12px;
+  top: 50%;
+
+  transform: translateY(-50%);
+
+  margin: 0;
+  padding: 0 5px;
+
+  color: #71819a;
+  font-size: 13px;
+  font-weight: 700;
+
+  background: none;
+
+  pointer-events: none;
+  transition: all 0.22s ease;
+
+  z-index: 2;
+}
+
+.floating-field input:focus + label,
+.floating-field input:not(:placeholder-shown) + label {
+  top: 0;
+  left: 10px;
+
+  transform: translateY(-50%);
+
+  font-size: 10px;
+  font-weight: 900;
+
+  color: #172d55;
+  background: none;
+}
+
+
+/* BUTTON */
+
+.admin-register-button {
+  width: 100%;
+  height: 42px;
+
+  margin-top: 3px;
+
+  border: none;
+  border-radius: 8px;
+
+  background: linear-gradient(
+    135deg,
+    #172d55,
+    #234c82
+  );
+
+  color: white;
+  font-size: 14px;
+  font-weight: 900;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.admin-register-button:hover {
+  transform: translateY(-1px);
+
+  box-shadow:
+    0 7px 18px rgba(23, 45, 85, 0.30);
+}
+
+.admin-register-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+
+/* MESSAGE */
+
+.admin-message {
+  margin-top: 10px;
+  padding: 8px 10px;
+
+  border-radius: 7px;
+
+  background: rgba(238, 248, 242, 0.65);
+
+  color: #172d55;
+  text-align: center;
+
+  font-size: 12px;
+  font-weight: 600;
+}
+
+
+/* FOOTER */
+
+.admin-footer {
+  margin-top: 15px;
+  text-align: center;
+}
+
+.admin-footer span {
+  display: block;
+
+  color: #172d55;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.admin-footer small {
+  display: block;
+  margin-top: 2px;
+
+  color: #52627a;
+  font-size: 9px;
+}
+
+
+/* MOBILE */
+
+@media screen and (max-width: 700px) {
+
+  .admin-login-page {
+    min-height: 100vh;
+    padding: 12px;
+
+    align-items: flex-start;
+    background-position: center;
+  }
+
+  .admin-login-card {
+    max-width: 100%;
+
+    margin-top: 8px;
+    padding: 18px 16px 15px;
+
+    border-radius: 16px;
+
+    background: rgba(255, 255, 255, 0.43);
+
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+  }
+
+  .admin-logo img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .admin-logo-text h1 {
+    font-size: 23px;
+  }
+
+  .admin-logo-text span {
+    font-size: 14px;
+  }
+
+  .admin-heading {
+    margin-bottom: 18px;
+  }
+
+  .admin-heading h2 {
+    font-size: 20px;
+  }
+
+  .admin-heading p {
+    font-size: 11px;
+  }
+
+  .admin-input-group {
+    margin-bottom: 13px;
+  }
+
+  .admin-input-group input {
+    height: 40px;
+    font-size: 13px;
+  }
+
+  .floating-field label {
+    font-size: 12px;
+  }
+
+  .floating-field input:focus + label,
+  .floating-field input:not(:placeholder-shown) + label {
+    font-size: 9px;
+  }
+
+  .admin-register-button {
+    height: 40px;
+    font-size: 13px;
+  }
+
+}
+/* Password visibility */
+
+.admin-password-field {
+  position: relative;
+}
+
+.admin-password-field input {
+  padding-right: 50px;
+}
+
+.admin-password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 19px;
+  padding: 5px;
+  z-index: 5;
+}
+
+/* Forgot password */
+
+.admin-forgot-password {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+  margin-bottom: 18px;
+}
+
+.admin-forgot-password a {
+  color: #36ad70;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.3s;
+}
+
+.admin-forgot-password a:hover {
+  color: #172d55;
+  text-decoration: underline;
+}
+/* Password field */
+.admin-password-field {
+  position: relative !important;
+  width: 100%;
+}
+
+.admin-password-field input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding-right: 48px !important;
+}
+
+/* Professional eye icon */
+.admin-password-toggle {
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 30px !important;
+  height: 30px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 5px !important;
+  background: transparent !important;
+  border: none !important;
+  color: #64748b !important;
+  cursor: pointer;
+  z-index: 10;
+}
+
+.admin-password-toggle svg {
+  width: 20px;
+  height: 20px;
+}
+
+.admin-password-toggle:hover {
+  color: #36ad70 !important;
+  background: transparent !important;
+}
+
+/* Forgot password */
+.admin-forgot-password {
+  display: flex;
+  justify-content: flex-end;
+  margin: 5px 0 18px;
+}
+
+.admin-forgot-password a {
+  color: #36ad70;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Register link */
+.admin-register-link {
+  text-align: center;
+  margin-top: 20px;
+}
+
+.admin-register-link p {
+  color: #667085;
+  font-size: 14px;
+}
+
+.admin-register-link a {
+  display: inline-block;
+  color: #36ad70;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 5px 12px;
+  border: 1px solid #36ad70;
+  border-radius: 7px;
+  transition: 0.3s ease;
+}
+
+.admin-register-link a:hover {
+  background: #36ad70;
+  color: white;
+}
+
+/* Consistent login button */
+.admin-register-button {
+  width: 100%;
+  padding: 14px;
+  background: #172d55;
+  color: white;
+  border: none;
+  border-radius: 9px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.admin-register-button:hover {
+  background: #36ad70;
+}
+
+.admin-register-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.admin-password-field {
+  position: relative !important;
+  width: 100%;
+}
+
+.admin-password-field input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding-right: 50px !important;
+}
+
+.admin-password-field .admin-password-toggle {
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+
+  color: #64748b !important;
+  cursor: pointer !important;
+  z-index: 10;
+}
+
+.admin-password-field .admin-password-toggle svg {
+  display: block !important;
+  width: 20px;
+  height: 20px;
+}

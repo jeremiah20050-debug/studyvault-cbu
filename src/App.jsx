@@ -5,15 +5,30 @@ import {
   Navigate,
 } from "react-router-dom";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import AdminAdministrators from "./pages/AdminAdministrators";
+import { supabase } from "./supabaseClient";
+import AdminProfile from "./pages/AdminProfile";
+import AdminProtectedRoute from "./components/AdminProtectedRoute";
+import AdminDashboard from "./pages/AdminDashboard";
+import AdminUploadMaterials from "./pages/AdminUploadMaterials";
+import AdminManageMaterials from "./pages/AdminManageMaterials";
+import AdminLogin from "./pages/AdminLogin";
 import Navbar from "./components/Navbar";
 import Subscription from "./pages/Subscription";
+import AdminRegister from "./pages/AdminRegister";
+import AdminVerifyEmail from "./pages/AdminVerifyEmail";
+import AdminForgotPassword from "./pages/AdminForgotPassword";
+import AdminAnnouncements from "./pages/AdminAnnouncements";
+import AdminStudents from "./pages/AdminStudents";
+import AdminSettings from "./pages/AdminSettings";
 
 import IS110Materials from "./pages/IS110Materials";
 import Schools from "./pages/Schools";
 import Programs from "./pages/Programs";
 import Courses from "./pages/Courses";
 import Materials from "./pages/Materials";
+import AdminPayments from "./pages/AdminPayments";
 
 import IS110Intake from "./pages/IS110Intake";
 import IS110Tests from "./pages/IS110Tests";
@@ -40,7 +55,9 @@ import Login from "./pages/Login";
 import Payments from "./pages/Payments";
 
 import Register from "./pages/Register";
+import VerifyEmail from "./pages/VerifyEmail";
 import ForgotPassword from "./pages/ForgotPassword";
+import ResetPassword from "./pages/ResetPassword";
 import Help from "./pages/Help";
 import AccountInformation from "./pages/AccountInformation";
 import Settings from "./pages/Settings";
@@ -49,61 +66,169 @@ import "./App.css";
 
 
 // =====================================
-// PROTECTED ROUTE
+// STUDENT PROTECTED ROUTE
 // =====================================
 
 function ProtectedRoute({ children }) {
+  const [accessStatus, setAccessStatus] = useState("loading");
 
-  const loggedInUser = JSON.parse(
-    sessionStorage.getItem("studyvaultLoggedIn") || "null"
-  );
+  useEffect(() => {
+    let mounted = true;
 
-  if (!loggedInUser) {
+    const checkAccess = async () => {
+      try {
+        // CHECK SUPABASE AUTHENTICATION
+        const {
+          data: { user },
+          error: authError,
+        } = await supabase.auth.getUser();
+
+        if (authError || !user) {
+          if (mounted) {
+            setAccessStatus("login");
+          }
+          return;
+        }
+
+        // GET THE LATEST STUDENT PROFILE
+        const { data: profile, error: profileError } = await supabase
+          .from("profiles")
+          .select(`
+            trial_used,
+            trial_end_date,
+            subscription_status,
+            subscription_end_date
+          `)
+          .eq("id", user.id)
+          .maybeSingle();
+
+        if (profileError) {
+          console.error("PROFILE ACCESS CHECK ERROR:", profileError);
+
+          if (mounted) {
+            setAccessStatus("error");
+          }
+          return;
+        }
+
+        if (!profile) {
+          if (mounted) {
+            setAccessStatus("login");
+          }
+          return;
+        }
+
+        const now = Date.now();
+
+        // CHECK THREE-DAY FREE TRIAL
+        const trialEnd = profile.trial_end_date
+          ? new Date(profile.trial_end_date).getTime()
+          : 0;
+
+        const trialActive =
+          profile.trial_used === true &&
+          profile.subscription_status === "trial" &&
+          Number.isFinite(trialEnd) &&
+          trialEnd > now;
+
+        // CHECK PAID SUBSCRIPTION
+        const subscriptionEnd = profile.subscription_end_date
+          ? new Date(profile.subscription_end_date).getTime()
+          : 0;
+
+        const subscriptionActive =
+          profile.subscription_status === "active" &&
+          Number.isFinite(subscriptionEnd) &&
+          subscriptionEnd > now;
+
+        // ALLOW ACCESS
+        if (trialActive || subscriptionActive) {
+          if (mounted) {
+            setAccessStatus("allowed");
+          }
+          return;
+        }
+
+        // NO ACTIVE SUBSCRIPTION
+        if (mounted) {
+          setAccessStatus("denied");
+        }
+
+      } catch (error) {
+        console.error("ACCESS CHECK ERROR:", error);
+
+        if (mounted) {
+          setAccessStatus("error");
+        }
+      }
+    };
+
+    checkAccess();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // CHECKING ACCESS
+  if (accessStatus === "loading") {
+    return (
+      <div style={{
+        minHeight: "60vh",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        color: "#172d55",
+        fontSize: "16px",
+      }}>
+        Checking your subscription...
+      </div>
+    );
+  }
+
+  // NOT LOGGED IN
+  if (accessStatus === "login") {
     return <Navigate to="/login" replace />;
   }
 
-  const users = JSON.parse(
-    localStorage.getItem("studyvaultUsers") || "[]"
-  );
-
-  const currentUser = users.find(
-    (user) => user.studentId === loggedInUser.studentId
-  );
-
-  if (!currentUser) {
-    return <Navigate to="/login" replace />;
+  // SUBSCRIPTION EXPIRED OR NOT ACTIVE
+  if (accessStatus === "denied") {
+    return <Navigate to="/payments" replace />;
   }
 
-  const now = Date.now();
+  // PROFILE CHECK FAILED
+  if (accessStatus === "error") {
+    return (
+      <div style={{
+        minHeight: "60vh",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: "12px",
+        color: "#172d55",
+      }}>
+        <p>Unable to verify your subscription.</p>
 
-  // CHECK 3-DAY FREE TRIAL
-
-  const trialActive =
-    currentUser.trialUsed === true &&
-    currentUser.trialStart &&
-    now <
-      new Date(currentUser.trialStart).getTime() +
-        3 * 24 * 60 * 60 * 1000;
-
-
-  // CHECK PAID SUBSCRIPTION
-
-  const subscriptionActive =
-    currentUser.subscriptionStatus === "active" &&
-    currentUser.subscriptionEndDate &&
-    now < Number(currentUser.subscriptionEndDate);
-
-
-  // ALLOW ACCESS
-
-  if (trialActive || subscriptionActive) {
-    return children;
+        <button
+          onClick={() => window.location.reload()}
+          style={{
+            padding: "10px 20px",
+            background: "#36ad70",
+            color: "#ffffff",
+            border: "none",
+            borderRadius: "6px",
+            cursor: "pointer",
+          }}
+        >
+          Try Again
+        </button>
+      </div>
+    );
   }
 
-
-  // TRIAL EXPIRED OR NO SUBSCRIPTION
-
-  return <Navigate to="/payments" replace />;
+  // ACCESS GRANTED
+  return children;
 }
 
 
@@ -116,7 +241,7 @@ function App() {
   const navigate = useNavigate();
 
   // =====================================
-  // SESSION TIMEOUT
+  // STUDENT SESSION TIMEOUT
   // =====================================
 
   useEffect(() => {
@@ -169,7 +294,6 @@ function App() {
 
     <Routes>
 
-
       {/* =========================
           SCHOOLS
       ========================= */}
@@ -188,15 +312,22 @@ function App() {
         path="/programs"
         element={<Programs />}
       />
+
       <Route
-          path="/subscription"
-          element={
-            <>
-              <Navbar />
-              <Subscription />
-            </>
-          }
-        />
+        path="/subscription"
+        element={
+          <>
+            <Navbar />
+            <Subscription />
+          </>
+        }
+      />
+
+      <Route
+        path="/admin-forgot-password"
+        element={<AdminForgotPassword />}
+      />
+
 
       {/* =========================
           COURSES
@@ -205,6 +336,91 @@ function App() {
       <Route
         path="/courses"
         element={<Courses />}
+      />
+
+
+      {/* =========================
+          ADMIN LOGIN
+      ========================= */}
+
+      <Route
+        path="/admin-login"
+        element={<AdminLogin />}
+      />
+
+
+      {/* =========================
+          ADMIN DASHBOARD
+          ALL ACTIVE ADMINS
+      ========================= */}
+
+      <Route
+        path="/admin-dashboard"
+        element={
+          <AdminProtectedRoute requiredPermission="dashboard">
+            <AdminDashboard />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMIN UPLOAD MATERIALS
+          CONTENT MANAGER / ACADEMIC MANAGER / ADMIN / OWNER
+      ========================= */}
+
+      <Route
+        path="/admin-upload-materials"
+        element={
+          <AdminProtectedRoute requiredPermission="upload_materials">
+            <AdminUploadMaterials />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMIN MANAGE MATERIALS
+          CONTENT MANAGER / ACADEMIC MANAGER / ADMIN / OWNER
+      ========================= */}
+
+      <Route
+        path="/admin-manage-materials"
+        element={
+          <AdminProtectedRoute requiredPermission="manage_materials">
+            <AdminManageMaterials />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMIN PROFILE
+          ALL ACTIVE ADMINS
+      ========================= */}
+
+      <Route
+        path="/admin-profile"
+        element={
+          <AdminProtectedRoute requiredPermission="profile">
+            <AdminProfile />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMINISTRATORS
+          OWNER ONLY
+      ========================= */}
+
+      <Route
+        path="/admin-administrators"
+        element={
+          <AdminProtectedRoute requiredPermission="administrators">
+            <AdminAdministrators />
+          </AdminProtectedRoute>
+        }
       />
 
 
@@ -227,7 +443,6 @@ function App() {
         element={<IS110Materials />}
       />
 
-
       <Route
         path="/materials/is110/2018-2019"
         element={
@@ -236,7 +451,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is110/tests"
@@ -247,7 +461,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is110/tests/2018-2019"
         element={
@@ -257,7 +470,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is110/notes"
         element={
@@ -266,7 +478,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is110/videos"
@@ -278,6 +489,70 @@ function App() {
       />
 
 
+      {/* =========================
+          ADMIN PAYMENTS
+          FINANCE MANAGER / ADMIN / OWNER
+      ========================= */}
+
+      <Route
+        path="/admin-payments"
+        element={
+          <AdminProtectedRoute requiredPermission="payments">
+            <AdminPayments />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMIN ANNOUNCEMENTS
+          MODERATOR / ADMIN / OWNER
+      ========================= */}
+
+      <Route
+        path="/admin-announcements"
+        element={
+          <AdminProtectedRoute requiredPermission="announcements">
+            <AdminAnnouncements />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMIN STUDENTS
+          SUPPORT / ACADEMIC MANAGER / ADMIN / OWNER
+      ========================= */}
+
+      <Route
+        path="/admin-students"
+        element={
+          <AdminProtectedRoute requiredPermission="students">
+            <AdminStudents />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          ADMIN SETTINGS
+          ADMIN / OWNER
+      ========================= */}
+
+      <Route
+        path="/admin-settings"
+        element={
+          <AdminProtectedRoute requiredPermission="settings">
+            <AdminSettings />
+          </AdminProtectedRoute>
+        }
+      />
+
+
+      {/* =========================
+          IS110 OTHER MATERIALS
+      ========================= */}
+
       <Route
         path="/materials/is110/other"
         element={
@@ -286,7 +561,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is110/exams"
@@ -297,7 +571,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is110/exams/:intake"
         element={
@@ -306,7 +579,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is110/tests/:intake"
@@ -327,7 +599,6 @@ function App() {
         element={<CourseMaterials />}
       />
 
-
       <Route
         path="/materials/is130/notes"
         element={
@@ -336,7 +607,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is130/videos"
@@ -347,7 +617,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is130/other"
         element={
@@ -356,7 +625,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is130/tests"
@@ -367,7 +635,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is130/tests/:intake"
         element={
@@ -377,7 +644,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is130/exams"
         element={
@@ -386,7 +652,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is130/exams/:intake"
@@ -411,7 +676,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/bit250/:type"
         element={
@@ -420,7 +684,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is212/:type"
@@ -431,7 +694,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/is230/:type"
         element={
@@ -440,7 +702,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/is260/:type"
@@ -451,7 +712,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/bs224/:type"
         element={
@@ -460,7 +720,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/bs140/:type"
@@ -471,7 +730,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/bs153/:type"
         element={
@@ -481,7 +739,6 @@ function App() {
         }
       />
 
-
       <Route
         path="/materials/bs151/:type"
         element={
@@ -490,7 +747,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/bs120/:type"
@@ -511,7 +767,6 @@ function App() {
         element={<CourseMaterials />}
       />
 
-
       <Route
         path="/materials/:courseCode/:type"
         element={
@@ -520,7 +775,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
 
       <Route
         path="/materials/:courseCode/:type/:intake"
@@ -541,6 +795,11 @@ function App() {
         element={<Register />}
       />
 
+      <Route
+        path="/verify-email"
+        element={<VerifyEmail />}
+      />
+
 
       {/* =========================
           LOGIN
@@ -559,6 +818,26 @@ function App() {
       <Route
         path="/forgot-password"
         element={<ForgotPassword />}
+      />
+
+      <Route
+        path="/reset-password"
+        element={<ResetPassword />}
+      />
+
+
+      {/* =========================
+          ADMIN REGISTRATION
+      ========================= */}
+
+      <Route
+        path="/admin-register"
+        element={<AdminRegister />}
+      />
+
+      <Route
+        path="/admin-verify-email"
+        element={<AdminVerifyEmail />}
       />
 
 
@@ -595,7 +874,7 @@ function App() {
 
 
       {/* =========================
-          SETTINGS
+          STUDENT SETTINGS
       ========================= */}
 
       <Route
@@ -612,7 +891,7 @@ function App() {
 
 
       {/* =========================
-          PAYMENTS
+          STUDENT PAYMENTS
           NOT PROTECTED
       ========================= */}
 
@@ -638,7 +917,6 @@ function App() {
           <div className="website">
 
             <Navbar />
-
 
             {/* HERO SECTION */}
 
@@ -670,7 +948,6 @@ function App() {
 
               </div>
 
-
               <div className="hero-student">
 
                 <img
@@ -697,7 +974,6 @@ function App() {
 
               </div>
 
-
               <div className="feature-card">
 
                 <h2>All Schools</h2>
@@ -708,7 +984,6 @@ function App() {
 
               </div>
 
-
               <div className="feature-card">
 
                 <h2>Online Courses</h2>
@@ -718,7 +993,6 @@ function App() {
                 </p>
 
               </div>
-
 
               <div className="feature-card">
 
@@ -735,82 +1009,79 @@ function App() {
 
             {/* POPULAR STUDY MATERIALS */}
 
-<section className="popular-materials">
+            <section className="popular-materials">
 
-  <div className="section-heading">
+              <div className="section-heading">
 
-    <p>EXPLORE OUR RESOURCES</p>
+                <p>EXPLORE OUR RESOURCES</p>
 
-    <h2>
-      Popular Study Materials
-    </h2>
+                <h2>
+                  Popular Study Materials
+                </h2>
 
-    <span>
-      Find the study resources you need to prepare,
-      learn and succeed.
-    </span>
+                <span>
+                  Find the study resources you need to prepare,
+                  learn and succeed.
+                </span>
 
-  </div>
+              </div>
 
+              <div className="material-grid">
 
-  <div className="material-grid">
+                <div className="material-card">
 
-    <div className="material-card">
+                  <h3>Lecture Notes</h3>
 
-      <h3>Lecture Notes</h3>
+                  <p>
+                    Access course notes and learning materials.
+                  </p>
 
-      <p>
-        Access course notes and learning materials.
-      </p>
+                  <a
+                    href="/schools?resource=materials"
+                    className="material-button"
+                  >
+                    View Materials →
+                  </a>
 
-      <a
-        href="/schools?resource=materials"
-        className="material-button"
-      >
-        View Materials →
-      </a>
+                </div>
 
-    </div>
+                <div className="material-card">
 
+                  <h3>Past Papers</h3>
 
-    <div className="material-card">
+                  <p>
+                    Practice with previous examination papers.
+                  </p>
 
-      <h3>Past Papers</h3>
+                  <a
+                    href="/schools?resource=past-papers"
+                    className="material-button"
+                  >
+                    View Past Papers →
+                  </a>
 
-      <p>
-        Practice with previous examination papers.
-      </p>
+                </div>
 
-      <a
-        href="/schools?resource=past-papers"
-        className="material-button"
-      >
-        View Past Papers →
-      </a>
+                <div className="material-card">
 
-    </div>
+                  <h3>Exam Papers</h3>
 
+                  <p>
+                    Prepare yourself with available exam resources.
+                  </p>
 
-    <div className="material-card">
+                  <a
+                    href="/schools?resource=exam-papers"
+                    className="material-button"
+                  >
+                    View Exam Papers →
+                  </a>
 
-      <h3>Exam Papers</h3>
+                </div>
 
-      <p>
-        Prepare yourself with available exam resources.
-      </p>
+              </div>
 
-      <a
-        href="/schools?resource=exam-papers"
-        className="material-button"
-      >
-        View Exam Papers →
-      </a>
-
-    </div>
-
-  </div>
-
-</section>
+            </section>
 
 
             {/* WHY STUDYVAULT */}
@@ -833,7 +1104,6 @@ function App() {
                   searching and more time learning.
                 </p>
 
-
                 <div className="why-features">
 
                   <div>
@@ -848,7 +1118,6 @@ function App() {
 
                   </div>
 
-
                   <div>
 
                     <h3>02</h3>
@@ -860,7 +1129,6 @@ function App() {
                     </p>
 
                   </div>
-
 
                   <div>
 
@@ -900,7 +1168,6 @@ function App() {
 
                 </div>
 
-
                 <div className="footer-links">
 
                   <a href="/">
@@ -922,7 +1189,6 @@ function App() {
                 </div>
 
               </div>
-
 
               <div className="footer-bottom">
 

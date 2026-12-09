@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { supabase } from "../supabaseClient";
 import "./Register.css";
 
 function Register() {
@@ -6,6 +7,7 @@ function Register() {
     fullName: "",
     studentId: "",
     phoneNumber: "",
+    email: "",
     password: "",
     confirmPassword: "",
     programme: "",
@@ -13,7 +15,9 @@ function Register() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
+  // HANDLE INPUT CHANGES
   const handleChange = (e) => {
     let { name, value } = e.target;
 
@@ -33,22 +37,11 @@ function Register() {
     });
   };
 
-  // =========================
   // STUDENT ID VALIDATION
-  // =========================
-
   const studentId = formData.studentId;
 
   const validStudentYears = [
-    "18",
-    "19",
-    "20",
-    "21",
-    "22",
-    "23",
-    "24",
-    "25",
-    "26",
+    "18", "19", "20", "21", "22", "23", "24", "25", "26"
   ];
 
   const studentIdIsInvalid =
@@ -58,10 +51,7 @@ function Register() {
       !validStudentYears.includes(studentId.substring(0, 2))
     );
 
-  // =========================
   // PHONE VALIDATION
-  // =========================
-
   const phone = formData.phoneNumber;
 
   const phoneIsInvalid =
@@ -69,42 +59,33 @@ function Register() {
     (
       phone.length !== 10 ||
       phone[0] !== "0" ||
-      (phone.length >= 2 &&
-        !["7", "5", "9"].includes(phone[1])) ||
-      (phone.length >= 3 &&
-        !["7", "6"].includes(phone[2]))
+      (phone.length >= 2 && !["7", "5", "9"].includes(phone[1])) ||
+      (phone.length >= 3 && !["7", "6"].includes(phone[2]))
     );
 
-  // =========================
   // PASSWORD VALIDATION
-  // =========================
-
   const password = formData.password;
 
   const passwordRequirements = {
     length: password.length >= 9,
     number: /\d/.test(password),
     capital: /[A-Z]/.test(password),
-    special: /[!@#$%^&*()?/+=~`;:\\_\-"' ,<>.]/.test(password),
+    special: /[!@#$%^&*()?/+=~`;:_\-"',<>.]/.test(password),
   };
 
-  const passwordScore = Object.values(passwordRequirements).filter(
-    Boolean
-  ).length;
+  const passwordScore = Object.values(passwordRequirements).filter(Boolean).length;
 
   const passwordIsStrong = passwordScore === 4;
 
   const passwordIsInvalid =
     password.length > 0 && !passwordIsStrong;
 
+  // CONFIRM PASSWORD VALIDATION
   const confirmPasswordIsInvalid =
     formData.confirmPassword !== "" &&
     formData.password !== formData.confirmPassword;
 
-  // =========================
   // PASSWORD STRENGTH
-  // =========================
-
   let strengthText = "";
   let strengthClass = "";
   let progressWidth = "0%";
@@ -127,14 +108,19 @@ function Register() {
     progressWidth = "100%";
   }
 
-  // =========================
-  // SUBMIT
-  // =========================
-
-  const handleSubmit = (e) => {
+  // SUBMIT REGISTRATION
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Student ID
+    if (loading) return;
+
+    // FULL NAME
+    if (!formData.fullName.trim()) {
+      alert("Please enter your full name.");
+      return;
+    }
+
+    // STUDENT ID
     if (studentId.length !== 8) {
       alert("Student ID must be exactly 8 digits.");
       return;
@@ -147,7 +133,7 @@ function Register() {
       return;
     }
 
-    // Phone
+    // PHONE
     if (phone.length !== 10) {
       alert("Phone number must be exactly 10 digits.");
       return;
@@ -158,7 +144,15 @@ function Register() {
       return;
     }
 
-    // Password
+    // EMAIL
+    const email = formData.email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+      alert("Please enter a valid Gmail address ending with @gmail.com.");
+      return;
+    }
+
+    // PASSWORD
     if (!passwordIsStrong) {
       alert(
         "Password must have at least 9 characters, one number, one capital letter, and one special character."
@@ -166,94 +160,111 @@ function Register() {
       return;
     }
 
-    // Confirm password
+    // CONFIRM PASSWORD
     if (formData.password !== formData.confirmPassword) {
       alert("Passwords do not match!");
       return;
     }
 
-    // Existing users
-    const existingUsers =
-      JSON.parse(localStorage.getItem("studyvaultUsers")) || [];
-
-    const studentExists = existingUsers.some(
-      (user) => user.studentId === formData.studentId
-    );
-
-    if (studentExists) {
-      alert("An account with this Student ID already exists.");
+    // PROGRAMME
+    if (!formData.programme) {
+      alert("Please select your programme.");
       return;
     }
 
-    // Create user
-    const newUser = {
-  fullName: formData.fullName,
-  studentId: formData.studentId,
-  phoneNumber: formData.phoneNumber,
-  password: formData.password,
-  programme: formData.programme,
+    try {
+      setLoading(true);
 
-  // Free trial has NOT been started yet
-  trialUsed: false,
-  trialStart: null,
+      // SEND DETAILS TO SUPABASE EDGE FUNCTION
+      const { data, error } = await supabase.functions.invoke(
+        "student-register",
+        {
+          body: {
+            fullName: formData.fullName.trim(),
+            studentId: formData.studentId,
+            phoneNumber: formData.phoneNumber,
+            email: email,
+            password: formData.password,
+            programme: formData.programme,
+          },
+        }
+      );
 
-  // No subscription yet
-  subscriptionStatus: "none",
-  subscriptionStartDate: null,
-  subscriptionEndDate: null,
-};
+      if (error) {
+        throw error;
+      }
 
-    localStorage.setItem(
-      "studyvaultUsers",
-      JSON.stringify([...existingUsers, newUser])
-    );
+      if (!data || !data.success) {
+        throw new Error(
+          data?.error || "Registration failed. Please try again."
+        );
+      }
 
-    alert("Account created successfully!");
+      // SAVE EMAIL FOR THE VERIFICATION PAGE
+      sessionStorage.setItem("studyvaultPendingEmail", email);
 
-    window.location.href = "/login";
+      // GO TO EMAIL VERIFICATION
+      window.location.href = "/verify-email";
+
+    } catch (error) {
+      console.error("Student registration error:", error);
+
+      alert(
+        error.message ||
+        "Unable to create your account. Please try again."
+      );
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="register-page">
 
-  <a href="/" className="register-home-button">
-    <svg
-      viewBox="0 0 24 24"
-      className="register-home-icon"
-    >
-      <path
-        d="M3 10.5L12 3l9 7.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M5 9.5V21h14V9.5"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M9 21v-6h6v6"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      {/* HOME BUTTON */}
+      <a href="/" className="register-home-button">
+        <svg
+          viewBox="0 0 24 24"
+          className="register-home-icon"
+        >
+          <path
+            d="M3 10.5L12 3l9 7.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
-    <span>Home</span>
-  </a>
+          <path
+            d="M5 9.5V21h14V9.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
 
-  <div className="register-header">
+          <path
+            d="M9 21v-6h6v6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+
+        <span>Home</span>
+      </a>
+
+      {/* HEADER */}
+      <div className="register-header">
         <h1>CREATE ACCOUNT</h1>
       </div>
 
+      {/* REGISTER CARD */}
       <div className="register-card">
 
         <form onSubmit={handleSubmit}>
@@ -293,6 +304,16 @@ function Register() {
             required
           />
 
+          {/* EMAIL */}
+          <input
+            type="email"
+            name="email"
+            placeholder="Gmail Address"
+            value={formData.email}
+            onChange={handleChange}
+            required
+          />
+
           {/* PASSWORD */}
           <div className="password-wrapper">
 
@@ -309,13 +330,9 @@ function Register() {
             <button
               type="button"
               className="eye-button"
-              onClick={() =>
-                setShowPassword(!showPassword)
-              }
+              onClick={() => setShowPassword(!showPassword)}
               aria-label={
-                showPassword
-                  ? "Hide password"
-                  : "Show password"
+                showPassword ? "Hide password" : "Show password"
               }
             >
               {showPassword ? (
@@ -387,67 +404,51 @@ function Register() {
 
               <div className="password-requirements">
 
-                <div
-                  className={
-                    passwordRequirements.length
-                      ? "requirement completed"
-                      : "requirement"
-                  }
-                >
+                <div className={
+                  passwordRequirements.length
+                    ? "requirement completed"
+                    : "requirement"
+                }>
                   <span>1. At least 9 characters</span>
 
                   {passwordRequirements.length && (
-                    <span className="requirement-check">
-                      ✓
-                    </span>
+                    <span className="requirement-check">✓</span>
                   )}
                 </div>
 
-                <div
-                  className={
-                    passwordRequirements.number
-                      ? "requirement completed"
-                      : "requirement"
-                  }
-                >
+                <div className={
+                  passwordRequirements.number
+                    ? "requirement completed"
+                    : "requirement"
+                }>
                   <span>2. Any number</span>
 
                   {passwordRequirements.number && (
-                    <span className="requirement-check">
-                      ✓
-                    </span>
+                    <span className="requirement-check">✓</span>
                   )}
                 </div>
 
-                <div
-                  className={
-                    passwordRequirements.capital
-                      ? "requirement completed"
-                      : "requirement"
-                  }
-                >
+                <div className={
+                  passwordRequirements.capital
+                    ? "requirement completed"
+                    : "requirement"
+                }>
                   <span>3. Capital letter</span>
 
                   {passwordRequirements.capital && (
-                    <span className="requirement-check">
-                      ✓
-                    </span>
+                    <span className="requirement-check">✓</span>
                   )}
                 </div>
 
-                <div
-                  className={
-                    passwordRequirements.special
-                      ? "requirement completed"
-                      : "requirement"
-                  }
-                >
+                <div className={
+                  passwordRequirements.special
+                    ? "requirement completed"
+                    : "requirement"
+                }>
                   <span>4. Special character</span>
 
                   {passwordRequirements.special && (
-                    <span className="requirement-check">
-                      ✓
-                    </span>
+                    <span className="requirement-check">✓</span>
                   )}
                 </div>
 
@@ -460,11 +461,7 @@ function Register() {
           <div className="password-wrapper">
 
             <input
-              type={
-                showConfirmPassword
-                  ? "text"
-                  : "password"
-              }
+              type={showConfirmPassword ? "text" : "password"}
               name="confirmPassword"
               placeholder="Re-enter password"
               value={formData.confirmPassword}
@@ -481,9 +478,7 @@ function Register() {
               type="button"
               className="eye-button"
               onClick={() =>
-                setShowConfirmPassword(
-                  !showConfirmPassword
-                )
+                setShowConfirmPassword(!showConfirmPassword)
               }
               aria-label={
                 showConfirmPassword
@@ -525,14 +520,7 @@ function Register() {
                   />
 
                   <path
-                    d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17.8 17.8 0 0 1-3.1 4.1"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  />
-
-                  <path
-                    d="M6.1 6.1C3.5 8.1 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1"
+                    d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7s-3.5 7-10 7c-1.8 0-3.3-.4-4.6-1"
                     fill="none"
                     stroke="currentColor"
                     strokeWidth="2"
@@ -563,8 +551,9 @@ function Register() {
           <button
             type="submit"
             className="register-submit"
+            disabled={loading}
           >
-            Register
+            {loading ? "Sending Verification Code..." : "Register"}
           </button>
 
         </form>

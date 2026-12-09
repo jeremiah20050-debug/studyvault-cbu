@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { supabase } from "../supabaseClient";
+import "./Register.css";
 import "./Payments.css";
 
 const params = new URLSearchParams(window.location.search);
@@ -7,14 +9,23 @@ const selectedPlan = params.get("plan");
 const selectedAmount = params.get("amount");
 
 const paymentAmount =
-  selectedAmount === "100" ? "ZMW 100.00" : "ZMW 50.00";
+  selectedAmount === "250" ? "ZMW 250.00" : "ZMW 50.00";
+
+const amountValue =
+  selectedAmount === "250" ? 250 : 50;
+
+const planName =
+  selectedPlan ||
+  (selectedAmount === "250" ? "semester" : "monthly");
 
 function Payments() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [transactionId, setTransactionId] = useState("");
+
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handlePhoneChange = (e) => {
     const value = e.target.value.replace(/\D/g, "");
@@ -25,6 +36,7 @@ function Payments() {
     }
   };
 
+  // DETECT PAYMENT NETWORK
   const handleNext = () => {
     setError("");
     setMessage("");
@@ -56,7 +68,10 @@ function Payments() {
     );
   };
 
-  const handleSubmit = () => {
+  // SUBMIT PAYMENT TO SUPABASE
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
     setError("");
     setMessage("");
 
@@ -65,62 +80,86 @@ function Payments() {
       return;
     }
 
-    const loggedInUser = JSON.parse(
-      sessionStorage.getItem("studyvaultLoggedIn") || "null"
-    );
+    if (loading) return;
 
-    if (!loggedInUser) {
-      setError("Your session has expired. Please log in again.");
-      return;
+    try {
+      setLoading(true);
+
+      // GET AUTHENTICATED STUDENT
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      if (authError || !user) {
+        throw new Error(
+          "Your session has expired. Please log in again."
+        );
+      }
+
+      // GET STUDENT PROFILE
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select(
+          "id, student_id, full_name, email, phone, subscription_status"
+        )
+        .eq("id", user.id)
+        .single();
+
+      if (profileError) {
+  console.error("PROFILE LOOKUP ERROR:", profileError);
+
+  throw new Error(
+    `Profile lookup failed: ${profileError.message}`
+  );
+}
+
+if (!profile) {
+  throw new Error(
+    "No student profile was returned for your account."
+  );
+}
+      // SUBMIT PAYMENT RECORD
+      const { error: paymentError } = await supabase
+        .from("payments")
+        .insert({
+          student_id: profile.student_id,
+          student_name: profile.full_name,
+          student_email: profile.email,
+          phone_number: phoneNumber,
+          payment_method: paymentMethod,
+          transaction_id: transactionId.trim(),
+          amount: amountValue,
+          plan: planName,
+          status: "pending",
+        });
+
+      if (paymentError) {
+        if (paymentError.code === "23505") {
+          throw new Error(
+            "This Transaction ID has already been submitted. Please check your Transaction ID."
+          );
+        }
+
+        throw paymentError;
+      }
+
+      // PAYMENT SUBMITTED SUCCESSFULLY
+      // DO NOT ACTIVATE SUBSCRIPTION HERE.
+
+      setMessage("success");
+
+    } catch (error) {
+      console.error("PAYMENT SUBMISSION ERROR:", error);
+
+      setError(
+        error.message ||
+          "Payment submission failed. Please try again."
+      );
+
+    } finally {
+      setLoading(false);
     }
-
-    const users = JSON.parse(
-      localStorage.getItem("studyvaultUsers") || "[]"
-    );
-
-    const currentUser = users.find(
-      (user) => user.studentId === loggedInUser.studentId
-    );
-
-    if (!currentUser) {
-      setError("Your account could not be found.");
-      return;
-    }
-
-    // 30-day subscription
-    const subscriptionStartDate = Date.now();
-    const subscriptionEndDate =
-      subscriptionStartDate + 30 * 24 * 60 * 60 * 1000;
-
-    const updatedUser = {
-      ...currentUser,
-      subscriptionStatus: "active",
-      subscriptionStartDate,
-      subscriptionEndDate,
-      transactionId: transactionId.trim(),
-      paymentPhoneNumber: phoneNumber,
-      paymentMethod,
-    };
-
-    const updatedUsers = users.map((user) =>
-      user.studentId === currentUser.studentId
-        ? updatedUser
-        : user
-    );
-
-    localStorage.setItem(
-      "studyvaultUsers",
-      JSON.stringify(updatedUsers)
-    );
-
-    sessionStorage.setItem(
-      "studyvaultLoggedIn",
-      JSON.stringify(updatedUser)
-    );
-
-    setMessage(
-      "Payment submitted successfully. Your 30-day subscription is now active."
-    );
   };
 
   return (
@@ -138,7 +177,7 @@ function Payments() {
           </span>
         </div>
 
-        {!paymentMethod && !message && (
+        {!paymentMethod && message !== "success" && (
           <div className="payment-card">
 
             <div className="payment-card-heading">
@@ -193,7 +232,7 @@ function Payments() {
           </div>
         )}
 
-        {paymentMethod && !message && (
+        {paymentMethod && message !== "success" && (
           <div className="payment-card payment-instructions-card">
 
             <div className="payment-method-header">
@@ -211,9 +250,7 @@ function Payments() {
               </div>
 
               <div className="payment-icon">
-                {paymentMethod === "airtel"
-                  ? "📱"
-                  : "📲"}
+                {paymentMethod === "airtel" ? "📱" : "📲"}
               </div>
 
             </div>
@@ -291,13 +328,16 @@ function Payments() {
                 </li>
 
                 <li>
-                  Wait up to <strong>5 minutes</strong> for verification
+                  Wait for an administrator to verify your payment
                 </li>
               </ol>
 
             </div>
 
-            <div className="transaction-section">
+            <form
+              className="transaction-section"
+              onSubmit={handleSubmit}
+            >
 
               <label>Transaction ID</label>
 
@@ -309,6 +349,7 @@ function Payments() {
                   setTransactionId(e.target.value);
                   setError("");
                 }}
+                required
               />
 
               {error && (
@@ -318,13 +359,14 @@ function Payments() {
               )}
 
               <button
+                type="submit"
                 className="payment-submit-button"
-                onClick={handleSubmit}
+                disabled={loading}
               >
-                Submit Payment
+                {loading ? "Submitting..." : "Submit Payment"}
               </button>
 
-            </div>
+            </form>
 
             <button
               className="payment-back-button"
@@ -341,31 +383,36 @@ function Payments() {
           </div>
         )}
 
-        {message && (
+        {message === "success" && (
           <div className="payment-card payment-success-card">
 
             <div className="payment-success-icon">
               ✓
             </div>
 
-            <h2>Subscription Activated</h2>
+            <h2>Payment Submitted!</h2>
 
             <p>
-              Your payment has been submitted successfully.
+              Your payment details have been received successfully.
             </p>
 
             <p>
-              Your <strong>30-day StudyVault subscription</strong>
-              is now active.
+              Your payment is currently{" "}
+              <strong>Pending Verification</strong>.
+            </p>
+
+            <p>
+              Your subscription will be activated once an
+              administrator confirms your payment.
             </p>
 
             <button
               className="payment-next-button"
               onClick={() => {
-                window.location.href = "/materials";
+                window.location.href = "/";
               }}
             >
-              Continue to Materials
+              Return Home
             </button>
 
           </div>

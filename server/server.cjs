@@ -11,6 +11,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const RESET_TOKEN_SECRET = process.env.RESET_TOKEN_SECRET;
+
+if (!RESET_TOKEN_SECRET) {
+  throw new Error("RESET_TOKEN_SECRET is missing from .env");
+}
+
 const africastalking = AfricasTalking({
   username: process.env.AT_USERNAME,
   apiKey: process.env.AT_API_KEY,
@@ -18,10 +24,36 @@ const africastalking = AfricasTalking({
 
 const sms = africastalking.SMS;
 
-// Store account-update verification codes temporarily
+// Store verification codes temporarily
+const passwordResetVerificationCodes = new Map();
 const accountVerificationCodes = new Map();
 
-// Format Zambian phone numbers
+// ==========================================
+// CREATE SECURE PASSWORD RESET TOKEN
+// ==========================================
+function createResetToken(studentId, phoneNumber) {
+  const payload = {
+    studentId,
+    phoneNumber,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+    nonce: crypto.randomBytes(16).toString("hex"),
+  };
+
+  const encodedPayload = Buffer.from(
+    JSON.stringify(payload)
+  ).toString("base64url");
+
+  const signature = crypto
+    .createHmac("sha256", RESET_TOKEN_SECRET)
+    .update(encodedPayload)
+    .digest("base64url");
+
+  return `${encodedPayload}.${signature}`;
+}
+
+// ==========================================
+// FORMAT ZAMBIAN PHONE NUMBERS
+// ==========================================
 function formatZambianPhoneNumber(phoneNumber) {
   let number = String(phoneNumber).replace(/\D/g, "");
 
@@ -42,15 +74,17 @@ function formatZambianPhoneNumber(phoneNumber) {
   return `+${number}`;
 }
 
-// EXISTING PASSWORD RESET SMS ENDPOINT
+// ==========================================
+// PASSWORD RESET - SEND VERIFICATION CODE
+// ==========================================
 app.post("/send-verification-code", async (req, res) => {
   try {
-    const { phoneNumber, code } = req.body;
+    const { studentId, phoneNumber } = req.body;
 
-    if (!phoneNumber || !code) {
+    if (!studentId || !phoneNumber) {
       return res.status(400).json({
         success: false,
-        message: "Phone number and verification code are required.",
+        message: "Student ID and phone number are required.",
       });
     }
 
@@ -64,20 +98,34 @@ app.post("/send-verification-code", async (req, res) => {
       });
     }
 
-    const result = await sms.send({
-      to: [formattedPhoneNumber],
-      message: `Your StudyVault verification code is ${code}. It expires in 5 minutes.`,
-      from: "StudyVault",
+    const code = crypto.randomInt(100000, 1000000).toString();
+
+    const expiry = Date.now() + 5 * 60 * 1000;
+
+    passwordResetVerificationCodes.set(studentId, {
+      code,
+      phoneNumber: formattedPhoneNumber,
+      expiry,
+      attempts: 0,
     });
 
-    console.log("Password reset SMS sent.");
+    const smsResponse = await sms.send({
+      to: [formattedPhoneNumber],
+      message: `Your StudyVault verification code is ${code}. It expires in 5 minutes.`,
+    });
+
+    console.log(
+      "AFRICA'S TALKING SMS RESPONSE:",
+      JSON.stringify(smsResponse, null, 2)
+    );
 
     return res.json({
       success: true,
-      message: "Verification code sent successfully.",
+      message: "Verification code sent to your registered phone number.",
     });
+
   } catch (error) {
-    console.error("SMS error:", error);
+    console.error("Password reset SMS error:", error);
 
     return res.status(500).json({
       success: false,
@@ -86,7 +134,102 @@ app.post("/send-verification-code", async (req, res) => {
   }
 });
 
+// ==========================================
+// PASSWORD RESET - VERIFY CODE AND ISSUE TOKEN
+// ==========================================
+app.post("/verify-password-reset-code", (req, res) => {
+  try {
+    const { studentId, phoneNumber, code } = req.body;
+
+    if (!studentId || !phoneNumber || !code) {
+      return res.status(400).json({
+        success: false,
+        message: "All verification details are required.",
+      });
+    }
+
+    const savedVerification =
+      passwordResetVerificationCodes.get(studentId);
+
+    if (!savedVerification) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "No verification code found. Please request a new code.",
+      });
+    }
+
+    if (Date.now() > savedVerification.expiry) {
+      passwordResetVerificationCodes.delete(studentId);
+
+      return res.status(400).json({
+        success: false,
+        message: "Verification code has expired.",
+      });
+    }
+
+    const formattedPhoneNumber =
+      formatZambianPhoneNumber(phoneNumber);
+
+    if (
+      !formattedPhoneNumber ||
+      savedVerification.phoneNumber !== formattedPhoneNumber
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification details.",
+      });
+    }
+
+    savedVerification.attempts += 1;
+
+    if (savedVerification.attempts > 5) {
+      passwordResetVerificationCodes.delete(studentId);
+
+      return res.status(429).json({
+        success: false,
+        message:
+          "Too many attempts. Request a new verification code.",
+      });
+    }
+
+    if (String(code) !== savedVerification.code) {
+      return res.status(400).json({
+        success: false,
+        message: "Incorrect verification code.",
+      });
+    }
+
+    // Generate a secure token after successful SMS verification
+    const resetToken = createResetToken(
+      studentId,
+      formattedPhoneNumber
+    );
+
+    // Remove the SMS code so it cannot be reused
+    passwordResetVerificationCodes.delete(studentId);
+
+    return res.json({
+      success: true,
+      message: "Verification successful.",
+      resetToken,
+    });
+  } catch (error) {
+    console.error(
+      "Password reset verification error:",
+      error
+    );
+
+    return res.status(500).json({
+      success: false,
+      message: "Could not verify the code.",
+    });
+  }
+});
+
+// ==========================================
 // SEND ACCOUNT UPDATE VERIFICATION CODE
+// ==========================================
 app.post("/send-account-update-code", async (req, res) => {
   try {
     const { studentId, phoneNumber } = req.body;
@@ -108,15 +251,12 @@ app.post("/send-account-update-code", async (req, res) => {
       });
     }
 
-    // Generate a random six-digit code
     const code = crypto
       .randomInt(100000, 1000000)
       .toString();
 
-    // Expire after five minutes
     const expiry = Date.now() + 5 * 60 * 1000;
 
-    // Save code against the account
     accountVerificationCodes.set(studentId, {
       code,
       phoneNumber: formattedPhoneNumber,
@@ -130,12 +270,19 @@ app.post("/send-account-update-code", async (req, res) => {
       from: "StudyVault",
     });
 
+    console.log(
+      `Account update SMS sent for student ${studentId}.`
+    );
+
     return res.json({
       success: true,
       message: "Account verification code sent.",
     });
   } catch (error) {
-    console.error("Account verification SMS error:", error);
+    console.error(
+      "Account verification SMS error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
@@ -144,73 +291,94 @@ app.post("/send-account-update-code", async (req, res) => {
   }
 });
 
+// ==========================================
 // VERIFY ACCOUNT UPDATE CODE
+// ==========================================
 app.post("/verify-account-update-code", (req, res) => {
-  const { studentId, phoneNumber, code } = req.body;
+  try {
+    const { studentId, phoneNumber, code } = req.body;
 
-  if (!studentId || !phoneNumber || !code) {
-    return res.status(400).json({
-      success: false,
-      message: "All verification details are required.",
-    });
-  }
+    if (!studentId || !phoneNumber || !code) {
+      return res.status(400).json({
+        success: false,
+        message: "All verification details are required.",
+      });
+    }
 
-  const savedVerification =
-    accountVerificationCodes.get(studentId);
+    const savedVerification =
+      accountVerificationCodes.get(studentId);
 
-  if (!savedVerification) {
-    return res.status(400).json({
-      success: false,
-      message: "No verification code found. Request a new one.",
-    });
-  }
+    if (!savedVerification) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "No verification code found. Request a new one.",
+      });
+    }
 
-  if (Date.now() > savedVerification.expiry) {
+    if (Date.now() > savedVerification.expiry) {
+      accountVerificationCodes.delete(studentId);
+
+      return res.status(400).json({
+        success: false,
+        message: "Verification code has expired.",
+      });
+    }
+
+    const formattedPhoneNumber =
+      formatZambianPhoneNumber(phoneNumber);
+
+    if (
+      !formattedPhoneNumber ||
+      savedVerification.phoneNumber !== formattedPhoneNumber
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid verification details.",
+      });
+    }
+
+    savedVerification.attempts += 1;
+
+    if (savedVerification.attempts > 5) {
+      accountVerificationCodes.delete(studentId);
+
+      return res.status(429).json({
+        success: false,
+        message:
+          "Too many attempts. Request a new code.",
+      });
+    }
+
+    if (String(code) !== savedVerification.code) {
+      return res.status(400).json({
+        success: false,
+        message: "Incorrect verification code.",
+      });
+    }
+
     accountVerificationCodes.delete(studentId);
 
-    return res.status(400).json({
+    return res.json({
+      success: true,
+      message: "Account verification successful.",
+    });
+  } catch (error) {
+    console.error(
+      "Account verification error:",
+      error
+    );
+
+    return res.status(500).json({
       success: false,
-      message: "Verification code has expired.",
+      message: "Could not verify the code.",
     });
   }
-
-  if (
-    savedVerification.phoneNumber !==
-    formatZambianPhoneNumber(phoneNumber)
-  ) {
-    return res.status(400).json({
-      success: false,
-      message: "Invalid verification details.",
-    });
-  }
-
-  savedVerification.attempts += 1;
-
-  if (savedVerification.attempts > 5) {
-    accountVerificationCodes.delete(studentId);
-
-    return res.status(429).json({
-      success: false,
-      message: "Too many attempts. Request a new code.",
-    });
-  }
-
-  if (String(code) !== savedVerification.code) {
-    return res.status(400).json({
-      success: false,
-      message: "Incorrect verification code.",
-    });
-  }
-
-  // Code is valid and can only be used once
-  accountVerificationCodes.delete(studentId);
-
-  return res.json({
-    success: true,
-    message: "Account verification successful.",
-  });
 });
 
+// ==========================================
+// START SERVER
+// ==========================================
 const PORT = 5000;
 
 app.listen(PORT, () => {

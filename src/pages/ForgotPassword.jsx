@@ -1,330 +1,232 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "../supabaseClient";
 import "./ForgotPassword.css";
 
 function ForgotPassword() {
-  const [studentId, setStudentId] = useState("");
-  const [phoneNumber, setPhoneNumber] = useState("");
+  const navigate = useNavigate();
 
-  const [verificationCode, setVerificationCode] = useState("");
-  const [generatedCode, setGeneratedCode] = useState("");
-  const [codeExpiry, setCodeExpiry] = useState(null);
-  const [codeExpired, setCodeExpired] = useState(false);
+  const [step, setStep] = useState(1);
 
-  const [codeSent, setCodeSent] = useState(false);
-  const [codeVerified, setCodeVerified] = useState(false);
-
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] =
-    useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  // Check verification-code expiry
+  const [countdown, setCountdown] = useState(0);
+  const [codeCountdown, setCodeCountdown] = useState(0);
+
   useEffect(() => {
-    if (!codeExpiry || codeVerified) {
-      return;
-    }
+    if (countdown <= 0) return;
 
     const timer = setInterval(() => {
-      if (Date.now() >= codeExpiry) {
-        setCodeExpired(true);
-        clearInterval(timer);
-      }
+      setCountdown((previous) => Math.max(0, previous - 1));
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [codeExpiry, codeVerified]);
+  }, [countdown]);
 
-  // Student ID: numbers only, maximum 8 digits
-  const handleStudentIdChange = (e) => {
-    const value = e.target.value
-      .replace(/\D/g, "")
-      .slice(0, 8);
+  useEffect(() => {
+    if (codeCountdown <= 0) return;
 
-    setStudentId(value);
+    const timer = setInterval(() => {
+      setCodeCountdown((previous) => Math.max(0, previous - 1));
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [codeCountdown]);
+
+  const formatTime = (seconds) => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = seconds % 60;
+
+    return `${String(minutes).padStart(2, "0")}:${String(
+      remainingSeconds
+    ).padStart(2, "0")}`;
   };
 
-  // Phone: numbers only, maximum 10 digits
-  const handlePhoneChange = (e) => {
-    const value = e.target.value
-      .replace(/\D/g, "")
-      .slice(0, 10);
-
-    setPhoneNumber(value);
+  const showMessage = (text, type = "error") => {
+    setMessage(text);
+    setMessageType(type);
   };
 
-  // Send verification code
+  // STEP 1: SEND CODE
   const handleSendCode = async (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
 
     setMessage("");
-    setMessageType("");
 
-    // Check basic lengths
-    if (
-      studentId.length !== 8 ||
-      phoneNumber.length !== 10
-    ) {
-      setMessage("Invalid account details.");
-      setMessageType("error");
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedEmail) {
+      showMessage("Please enter your registered Gmail address.");
       return;
     }
-
-    // Get registered users
-    const users =
-      JSON.parse(localStorage.getItem("studyvaultUsers")) || [];
-
-    // Student ID and phone number must belong
-    // to the same account
-    const user = users.find(
-      (account) =>
-        account.studentId === studentId &&
-        account.phoneNumber === phoneNumber
-    );
-
-    // Do not reveal which detail was incorrect
-    if (!user) {
-      setMessage("Invalid account details.");
-      setMessageType("error");
-      return;
-    }
-
-    // Generate a random 6-digit verification code
-    const code = Math.floor(
-      100000 + Math.random() * 900000
-    ).toString();
-
-    // Code expires after 5 minutes
-    const expiryTime = Date.now() + 5 * 60 * 1000;
 
     try {
-      // Send code to SMS server
-      const response = await fetch(
-        "http://localhost:5000/send-verification-code",
+      setLoading(true);
+
+      const { data, error } = await supabase.functions.invoke(
+        "send-password-reset-code",
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            phoneNumber: phoneNumber,
-            code: code,
-          }),
+          body: { email: normalizedEmail },
         }
       );
 
-      const result = await response.json();
-
-      // SMS server failed
-      if (!response.ok || !result.success) {
-        setMessage("Could not send verification code.");
-        setMessageType("error");
-        return;
+      if (error) {
+        console.error("SEND CODE ERROR:", error);
+        throw new Error("Could not send the code. Please try again.");
       }
 
-      // Only move to verification stage
-      // after SMS was successfully sent
-      setGeneratedCode(code);
-      setCodeExpiry(expiryTime);
-      setCodeExpired(false);
-      setCodeSent(true);
+      if (!data?.success) {
+        throw new Error(data?.error || "Could not send the code.");
+      }
 
-      setMessage(
-        "Verification code sent to your registered phone number."
+      setEmail(normalizedEmail);
+      setCode("");
+      setCountdown(60);
+      setCodeCountdown(300);
+      setStep(2);
+
+      showMessage(
+        data.message ||
+          "If this email is registered, a verification code will be sent.",
+        "success"
       );
-      setMessageType("success");
     } catch (error) {
-      console.error("SMS error:", error);
-
-      setMessage(
-        "Could not send verification code. Please try again."
-      );
-      setMessageType("error");
+      console.error("FORGOT PASSWORD ERROR:", error);
+      showMessage(error.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Request another verification code
-  const handleRequestNewCode = async () => {
-    const code = Math.floor(
-      100000 + Math.random() * 900000
-    ).toString();
+  // STEP 2: VERIFY CODE ONLY
+  const handleVerifyCode = async (e) => {
+    e.preventDefault();
+    setMessage("");
 
-    const expiryTime = Date.now() + 5 * 60 * 1000;
+    if (!/^\d{6}$/.test(code)) {
+      showMessage("Please enter the complete six-digit code.");
+      return;
+    }
+
+    if (codeCountdown <= 0) {
+      showMessage("Your verification code has expired. Request a new code.");
+      return;
+    }
 
     try {
-      const response = await fetch(
-        "http://localhost:5000/send-verification-code",
+      setLoading(true);
+
+      const { data, error } = await supabase.functions.invoke(
+        "verify-password-reset-code",
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
+          body: {
+            email: email.trim().toLowerCase(),
+            code,
           },
-          body: JSON.stringify({
-            phoneNumber: phoneNumber,
-            code: code,
-          }),
         }
       );
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        setMessage(
-          "Could not send a new verification code."
-        );
-        setMessageType("error");
-        return;
+      if (error) {
+        console.error("VERIFY CODE ERROR:", error);
+        throw new Error("Could not verify the code. Please try again.");
       }
 
-      setGeneratedCode(code);
-      setCodeExpiry(expiryTime);
-      setCodeExpired(false);
-      setVerificationCode("");
+      if (!data?.success) {
+        throw new Error(data?.error || "Incorrect or expired verification code.");
+      }
 
-      setMessage(
-        "A new verification code has been sent to your phone."
-      );
-      setMessageType("success");
+      setStep(3);
+      setMessage("");
+      setCodeCountdown(0);
     } catch (error) {
-      console.error("SMS error:", error);
-
-      setMessage(
-        "Could not send a new verification code. Please try again."
-      );
-      setMessageType("error");
+      console.error("CODE VERIFICATION ERROR:", error);
+      showMessage(error.message || "Verification failed.");
+    } finally {
+      setLoading(false);
     }
   };
 
-  // Verify the code entered by the user
-  const handleVerifyCode = (e) => {
+  // STEP 3: SET NEW PASSWORD
+  const handleResetPassword = async (e) => {
     e.preventDefault();
-
-    // Check expiry
-    if (!codeExpiry || Date.now() > codeExpiry) {
-      setCodeExpired(true);
-      setMessage("Verification code has expired.");
-      setMessageType("error");
-      return;
-    }
-
-    // Check code
-    if (verificationCode === generatedCode) {
-      setCodeVerified(true);
-
-      setMessage(
-        "Code verified successfully. You can now create a new password."
-      );
-      setMessageType("success");
-    } else {
-      setMessage("Incorrect verification code.");
-      setMessageType("error");
-    }
-  };
-
-  // Password requirements
-  const passwordRequirements = {
-    length: newPassword.length >= 9,
-    number: /\d/.test(newPassword),
-    capital: /[A-Z]/.test(newPassword),
-    special: /[!@#$%^&*()?/+=~`;:\\_\-"' ,<>.]/.test(
-      newPassword
-    ),
-  };
-
-  const passwordScore =
-    Object.values(passwordRequirements).filter(Boolean).length;
-
-  const passwordIsStrong = passwordScore === 4;
-
-  let strengthText = "";
-  let strengthClass = "";
-  let progressWidth = "0%";
-
-  if (passwordScore === 0 || passwordScore === 1) {
-    strengthText = "Too weak";
-    strengthClass = "weak";
-    progressWidth =
-      passwordScore === 0 ? "8%" : "25%";
-  } else if (passwordScore === 2) {
-    strengthText = "Fair, but not strong enough";
-    strengthClass = "fair";
-    progressWidth = "50%";
-  } else if (passwordScore === 3) {
-    strengthText = "Almost strong";
-    strengthClass = "almost";
-    progressWidth = "75%";
-  } else if (passwordScore === 4) {
-    strengthText = "Strong";
-    strengthClass = "strong";
-    progressWidth = "100%";
-  }
-
-  // Reset password
-  const handleResetPassword = (e) => {
-    e.preventDefault();
-
     setMessage("");
-    setMessageType("");
 
-    // Password must be strong
-    if (!passwordIsStrong) {
-      setMessage(
-        "Password must have at least 9 characters, one number, one capital letter, and one special character."
-      );
-      setMessageType("error");
+    if (newPassword.length < 9) {
+      showMessage("Password must contain at least 9 characters.");
       return;
     }
 
-    // Passwords must match
+    if (!/[A-Z]/.test(newPassword)) {
+      showMessage("Password must contain at least one uppercase letter.");
+      return;
+    }
+
+    if (!/[0-9]/.test(newPassword)) {
+      showMessage("Password must contain at least one number.");
+      return;
+    }
+
+    if (!/[!@#$%^&*()?/+=~`;:_\-"',<>.]/.test(newPassword)) {
+      showMessage("Password must contain at least one special character.");
+      return;
+    }
+
     if (newPassword !== confirmPassword) {
-      setMessage("Passwords do not match.");
-      setMessageType("error");
+      showMessage("Your passwords do not match.");
       return;
     }
 
-    // Get users
-    const users =
-      JSON.parse(localStorage.getItem("studyvaultUsers")) || [];
+    try {
+      setLoading(true);
 
-    // Find the same account
-    const userIndex = users.findIndex(
-      (account) =>
-        account.studentId === studentId &&
-        account.phoneNumber === phoneNumber
-    );
+      const { data, error } = await supabase.functions.invoke(
+        "reset-password-with-code",
+        {
+          body: {
+            email: email.trim().toLowerCase(),
+            code,
+            newPassword,
+          },
+        }
+      );
 
-    if (userIndex === -1) {
-      setMessage("Account could not be found.");
-      setMessageType("error");
-      return;
+      if (error) {
+        console.error("PASSWORD RESET ERROR:", error);
+        throw new Error("Unable to reset your password. Please try again.");
+      }
+
+      if (!data?.success) {
+        throw new Error(data?.error || "Unable to reset your password.");
+      }
+
+      showMessage(
+        "Password changed successfully! Redirecting to login...",
+        "success"
+      );
+
+      setTimeout(() => navigate("/login"), 2000);
+    } catch (error) {
+      console.error("RESET ERROR:", error);
+      showMessage(error.message || "Something went wrong.");
+    } finally {
+      setLoading(false);
     }
-
-    // Update password
-    users[userIndex].password = newPassword;
-
-    localStorage.setItem(
-      "studyvaultUsers",
-      JSON.stringify(users)
-    );
-
-    alert("Password reset successfully!");
-
-    window.location.href = "/login";
   };
 
   return (
     <div className="forgot-password-page">
-
-      {/* Home button */}
       <a href="/" className="forgot-home-button">
-        <svg
-          viewBox="0 0 24 24"
-          className="forgot-home-icon"
-        >
+        <svg viewBox="0 0 24 24" className="forgot-home-icon">
           <path
             d="M3 10.5L12 3l9 7.5"
             fill="none"
@@ -333,7 +235,6 @@ function ForgotPassword() {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-
           <path
             d="M5 9.5V21h14V9.5"
             fill="none"
@@ -342,7 +243,6 @@ function ForgotPassword() {
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-
           <path
             d="M9 21v-6h6v6"
             fill="none"
@@ -352,421 +252,191 @@ function ForgotPassword() {
             strokeLinejoin="round"
           />
         </svg>
-
         <span>Home</span>
       </a>
 
-      {/* Header */}
       <div className="forgot-password-header">
         <h1>FORGOT PASSWORD</h1>
       </div>
 
       <div className="forgot-password-card">
-
-        {/* STEP 1: Student ID + Phone */}
-        {!codeSent && (
+        {/* STEP 1: EMAIL */}
+        {step === 1 && (
           <form onSubmit={handleSendCode}>
+            <p className="verification-message">
+              Enter the Gmail address registered with your StudyVault
+              account. We will send you a six-digit verification code.
+            </p>
 
             <input
-              type="text"
-              placeholder="Student ID"
-              value={studentId}
-              onChange={handleStudentIdChange}
-              inputMode="numeric"
-              maxLength={8}
-              required
-            />
-
-            <input
-              type="tel"
-              placeholder="Phone number"
-              value={phoneNumber}
-              onChange={handlePhoneChange}
-              inputMode="numeric"
-              maxLength={10}
+              type="email"
+              placeholder="Registered Gmail address"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               required
             />
 
             <button
               type="submit"
               className="forgot-reset-button"
+              disabled={loading}
             >
-              Send Verification Code
+              {loading ? "Sending Code..." : "Send Verification Code"}
             </button>
-
-            {message && (
-              <p
-                className={`forgot-message ${messageType}`}
-              >
-                {message}
-              </p>
-            )}
-
           </form>
         )}
 
-        {/* STEP 2: Verification Code */}
-        {codeSent && !codeVerified && (
+        {/* STEP 2: VERIFY CODE */}
+        {step === 2 && (
           <form onSubmit={handleVerifyCode}>
-
             <p className="verification-message">
-              Enter the 6-digit verification code sent to
-              your registered phone number.
+              Enter the six-digit code sent to:
+              <br />
+              <strong>{email}</strong>
             </p>
 
             <input
+              className="otp-input"
               type="text"
-              placeholder="Enter verification code"
-              value={verificationCode}
+              placeholder="000000"
+              value={code}
               onChange={(e) =>
-                setVerificationCode(
-                  e.target.value
-                    .replace(/\D/g, "")
-                    .slice(0, 6)
-                )
+                setCode(e.target.value.replace(/\D/g, "").slice(0, 6))
               }
               inputMode="numeric"
               maxLength={6}
               required
             />
 
-            <button
-              type="submit"
-              className="forgot-reset-button"
-            >
-              Verify Code
-            </button>
-
-            {codeExpired && (
-              <button
-                type="button"
-                className="forgot-reset-button"
-                onClick={handleRequestNewCode}
-              >
-                Request Another Code
-              </button>
-            )}
-
-            {message && (
-              <p
-                className={`forgot-message ${messageType}`}
-              >
-                {message}
-              </p>
-            )}
-
-          </form>
-        )}
-
-        {/* STEP 3: New Password */}
-        {codeVerified && (
-          <form onSubmit={handleResetPassword}>
-
             <p className="verification-message">
-              Create your new password.
+              {codeCountdown > 0
+                ? `Your code expires in ${formatTime(codeCountdown)}`
+                : "Your verification code has expired. Request a new code."}
             </p>
 
-            {/* New password */}
-            <div className="forgot-password-wrapper">
+            <button
+              type="submit"
+              className="forgot-reset-button"
+              disabled={loading || codeCountdown <= 0}
+            >
+              {loading ? "Verifying..." : "Verify Code"}
+            </button>
 
-              <input
-                type={
-                  showPassword
-                    ? "text"
-                    : "password"
-                }
-                placeholder="New password"
-                value={newPassword}
-                onChange={(e) =>
-                  setNewPassword(e.target.value)
-                }
-                required
-              />
+            <div className="resend-email-section">
+              {countdown > 0 ? (
+                <>
+                  <div className="resend-countdown">
+                    <span className="resend-countdown-dot"></span>
+                    <span>Request another code in</span>
+                    <strong>{formatTime(countdown)}</strong>
+                  </div>
 
-              <button
-                type="button"
-                className="forgot-eye-button"
-                onClick={() =>
-                  setShowPassword(!showPassword)
-                }
-                aria-label={
-                  showPassword
-                    ? "Hide password"
-                    : "Show password"
-                }
-              >
-                {showPassword ? (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="forgot-eye-icon"
-                  >
-                    <path
-                      d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="forgot-eye-icon"
-                  >
-                    <path
-                      d="M3 3l18 18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-
-                    <path
-                      d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17.8 17.8 0 0 1-3.1 4.1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-
-                    <path
-                      d="M6.1 6.1C3.5 8.1 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                )}
-              </button>
-
+                  <div className="resend-progress">
+                    <div
+                      className="resend-progress-fill"
+                      style={{
+                        width: `${((60 - countdown) / 60) * 100}%`,
+                      }}
+                    ></div>
+                  </div>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="resend-email-button"
+                  onClick={handleSendCode}
+                  disabled={loading}
+                >
+                  {loading ? "Sending..." : "↻ Request New Code"}
+                </button>
+              )}
             </div>
 
-            {/* Password strength */}
-            {newPassword !== "" && (
-              <div className="forgot-password-strength">
+            <button
+              type="button"
+              className="change-email-button"
+              onClick={() => {
+                setStep(1);
+                setCode("");
+                setCountdown(0);
+                setCodeCountdown(0);
+                setMessage("");
+              }}
+            >
+              Change Email Address
+            </button>
+          </form>
+        )}
 
-                <div className="forgot-strength-bar">
-                  <div
-                    className={`forgot-strength-fill ${strengthClass}`}
-                    style={{
-                      width: progressWidth,
-                    }}
-                  ></div>
-                </div>
+        {/* STEP 3: NEW PASSWORD */}
+        {step === 3 && (
+          <form onSubmit={handleResetPassword}>
+            <p className="verification-message">
+              Your email has been verified successfully.
+              <br />
+              You can now create your new password.
+            </p>
 
-                <p
-                  className={`forgot-strength-text ${strengthClass}`}
-                >
-                  {strengthText}
-                </p>
-
-                <div className="forgot-password-requirements">
-
-                  {/* 1. Length */}
-                  <div
-                    className={
-                      passwordRequirements.length
-                        ? "forgot-requirement completed"
-                        : "forgot-requirement"
-                    }
-                  >
-                    <span>
-                      1. At least 9 characters
-                    </span>
-
-                    {passwordRequirements.length && (
-                      <span className="forgot-requirement-check">
-                        ✓
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 2. Number */}
-                  <div
-                    className={
-                      passwordRequirements.number
-                        ? "forgot-requirement completed"
-                        : "forgot-requirement"
-                    }
-                  >
-                    <span>
-                      2. Any number
-                    </span>
-
-                    {passwordRequirements.number && (
-                      <span className="forgot-requirement-check">
-                        ✓
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 3. Capital */}
-                  <div
-                    className={
-                      passwordRequirements.capital
-                        ? "forgot-requirement completed"
-                        : "forgot-requirement"
-                    }
-                  >
-                    <span>
-                      3. Capital letter
-                    </span>
-
-                    {passwordRequirements.capital && (
-                      <span className="forgot-requirement-check">
-                        ✓
-                      </span>
-                    )}
-                  </div>
-
-                  {/* 4. Special character */}
-                  <div
-                    className={
-                      passwordRequirements.special
-                        ? "forgot-requirement completed"
-                        : "forgot-requirement"
-                    }
-                  >
-                    <span>
-                      4. Special character
-                    </span>
-
-                    {passwordRequirements.special && (
-                      <span className="forgot-requirement-check">
-                        ✓
-                      </span>
-                    )}
-                  </div>
-
-                </div>
-              </div>
-            )}
-
-            {/* Confirm password */}
-            <div className="forgot-password-wrapper">
-
+            <div className="password-input-wrapper">
               <input
-                type={
-                  showConfirmPassword
-                    ? "text"
-                    : "password"
-                }
-                placeholder="Re-enter new password"
-                value={confirmPassword}
-                onChange={(e) =>
-                  setConfirmPassword(
-                    e.target.value
-                  )
-                }
+                type={showPassword ? "text" : "password"}
+                placeholder="New password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
                 required
               />
 
               <button
                 type="button"
-                className="forgot-eye-button"
+                className="password-toggle"
+                onClick={() => setShowPassword(!showPassword)}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <div className="password-input-wrapper">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                placeholder="Confirm new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                required
+              />
+
+              <button
+                type="button"
+                className="password-toggle"
                 onClick={() =>
-                  setShowConfirmPassword(
-                    !showConfirmPassword
-                  )
-                }
-                aria-label={
-                  showConfirmPassword
-                    ? "Hide password"
-                    : "Show password"
+                  setShowConfirmPassword(!showConfirmPassword)
                 }
               >
-                {showConfirmPassword ? (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="forgot-eye-icon"
-                  >
-                    <path
-                      d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-
-                    <circle
-                      cx="12"
-                      cy="12"
-                      r="3"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                ) : (
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="forgot-eye-icon"
-                  >
-                    <path
-                      d="M3 3l18 18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-
-                    <path
-                      d="M10.6 5.2A9.7 9.7 0 0 1 12 5c6.5 0 10 7 10 7a17.8 17.8 0 0 1-3.1 4.1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-
-                    <path
-                      d="M6.1 6.1C3.5 8.1 2 12 2 12s3.5 7 10 7c1.8 0 3.3-.4 4.6-1"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    />
-                  </svg>
-                )}
+                {showConfirmPassword ? "Hide" : "Show"}
               </button>
-
             </div>
 
             <button
               type="submit"
               className="forgot-reset-button"
+              disabled={loading}
             >
-              Reset Password
+              {loading ? "Changing Password..." : "Change Password"}
             </button>
-
-            {message && (
-              <p
-                className={`forgot-message ${messageType}`}
-              >
-                {message}
-              </p>
-            )}
-
           </form>
         )}
 
-        {/* Login link */}
-        <div className="forgot-login-section">
-
-          <p>
-            Remember your password?
+        {message && (
+          <p className={`forgot-message ${messageType}`}>
+            {message}
           </p>
+        )}
 
-          <a
-            href="/login"
-            className="forgot-login-button"
-          >
+        <div className="forgot-login-section">
+          <p>Remember your password?</p>
+          <a href="/login" className="forgot-login-button">
             Login
           </a>
-
         </div>
-
       </div>
     </div>
   );

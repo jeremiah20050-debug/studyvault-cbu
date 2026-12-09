@@ -1,0 +1,368 @@
+.admin-settings-page {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f7fb;
+  font-family: Arial, sans-serif;
+}
+
+/* SIDEBAR */
+
+.admin-settings-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background: #172d55;
+  color: white;
+  padding: 25px 15px;
+  min-height: 100vh;
+}
+
+.admin-settings-logo {
+  padding: 10px 12px 35px;
+}
+
+.admin-settings-logo h2 {
+  font-size: 23px;
+  margin: 0;
+}
+
+.admin-settings-logo h2 span {
+  color: #36ad70;
+}
+
+.admin-settings-logo p {
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #b7c4d8;
+}
+
+.admin-settings-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.admin-settings-menu button {
+  padding: 14px;
+  text-align: left;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: white;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.admin-settings-menu button:hover,
+.admin-settings-menu button.active {
+  background: #36ad70;
+}
+
+
+/* MAIN */
+
+.admin-settings-main {
+  flex: 1;
+  padding: 35px;
+  min-width: 0;
+}
+
+.admin-settings-header {
+  margin-bottom: 30px;
+}
+
+.admin-settings-header h1 {
+  color: #172d55;
+  font-size: 28px;
+  margin: 0 0 8px;
+}
+
+.admin-settings-header p {
+  color: #777;
+  margin: 0;
+}
+
+
+/* CARDS */
+
+.settings-card {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  margin-bottom: 22px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+}
+
+.settings-card-heading {
+  margin-bottom: 25px;
+}
+
+.settings-card-heading h2 {
+  color: #172d55;
+  font-size: 19px;
+  margin: 0 0 8px;
+}
+
+.settings-card-heading p {
+  color: #888;
+  font-size: 13px;
+  margin: 0;
+}
+
+
+/* ACCOUNT */
+
+.settings-account-details {
+  display: flex;
+  align-items: flex-start;
+  gap: 25px;
+  flex-wrap: wrap;
+}
+
+.settings-profile-avatar {
+  width: 65px;
+  height: 65px;
+  min-width: 65px;
+  border-radius: 50%;
+  background: #e5f6ed;
+  color: #36ad70;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 25px;
+  font-weight: bold;
+}
+
+.settings-details-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 25px;
+}
+
+.settings-details-grid label {
+  display: block;
+  color: #999;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.settings-details-grid p {
+  color: #172d55;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+
+/* ROLE */
+
+.admin-role-badge {
+  display: inline-block;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.admin-role-badge.owner {
+  background: #fff2d9;
+  color: #b77a00;
+}
+
+.admin-role-badge.admin {
+  background: #e5f6ed;
+  color: #219653;
+}
+
+
+/* BUTTONS */
+
+.settings-profile-button {
+  background: #36ad70;
+  color: white;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+  height: fit-content;
+}
+
+.settings-profile-button:hover {
+  background: #27945c;
+}
+
+
+/* SECURITY OPTIONS */
+
+.settings-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+  border-top: 1px solid #eee;
+}
+
+.settings-option h3 {
+  color: #172d55;
+  font-size: 14px;
+  margin: 0 0 7px;
+}
+
+.settings-option p {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 0;
+  max-width: 500px;
+}
+
+.settings-option button {
+  background: #172d55;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.settings-owner-label,
+.settings-restricted-label {
+  padding: 7px 12px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.settings-owner-label {
+  background: #fff2d9;
+  color: #b77a00;
+}
+
+.settings-restricted-label {
+  background: #eee;
+  color: #777;
+}
+
+.settings-notice {
+  padding: 13px;
+  border-radius: 6px;
+  background: #fff8e9;
+  color: #94702c;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+
+
+/* FOOTER */
+
+.settings-footer {
+  text-align: center;
+  color: #aaa;
+  font-size: 12px;
+  padding: 20px;
+}
+
+.settings-error {
+  color: #d64545;
+  font-size: 13px;
+}
+
+.admin-settings-loading {
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: #172d55;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+
+  .admin-settings-sidebar {
+    width: 75px;
+    min-width: 75px;
+    padding: 20px 7px;
+  }
+
+  .admin-settings-logo {
+    padding: 5px 0 25px;
+    text-align: center;
+  }
+
+  .admin-settings-logo h2 {
+    font-size: 12px;
+  }
+
+  .admin-settings-logo p {
+    font-size: 7px;
+  }
+
+  .admin-settings-menu button {
+    font-size: 0;
+    text-align: center;
+    padding: 13px 3px;
+  }
+
+  .admin-settings-menu button::first-letter {
+    font-size: 15px;
+  }
+
+  .admin-settings-main {
+    padding: 20px 12px;
+  }
+
+  .admin-settings-header h1 {
+    font-size: 23px;
+  }
+
+  .settings-card {
+    padding: 17px;
+  }
+
+  .settings-account-details {
+    flex-direction: column;
+  }
+
+  .settings-details-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    width: 100%;
+  }
+
+  .settings-option {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+}
+/* SIDEBAR LAYOUT */
+.admin-settings-sidebar {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+/* LOGOUT BUTTON */
+.admin-settings-logout {
+  margin-top: auto;
+  margin-bottom: 20px;
+  width: 100%;
+  padding: 13px;
+  background: #263e66;
+  color: white;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: left;
+}
+
+.admin-settings-logout:hover {
+  background: #d64545;
+}

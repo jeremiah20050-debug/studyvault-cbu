@@ -1,34 +1,90 @@
-import React from "react";
+import React, { useState } from "react";
+import { supabase } from "../supabaseClient";
 import "./Subscription.css";
 
 function Subscription() {
-  const loggedInUser = JSON.parse(
-    sessionStorage.getItem("studyvaultLoggedIn") || "null"
+  const [loggedInUser, setLoggedInUser] = useState(() =>
+    JSON.parse(
+      sessionStorage.getItem("studyvaultLoggedIn") || "null"
+    )
   );
 
-  const users = JSON.parse(
-    localStorage.getItem("studyvaultUsers") || "[]"
-  );
-
-  const currentUser = users.find(
-    (user) => user.studentId === loggedInUser?.studentId
-  );
+  const [loading, setLoading] = useState(false);
 
   const now = Date.now();
 
-  // Check free trial
+  // CHECK FREE TRIAL
   const trialActive =
-    currentUser?.trialUsed === true &&
-    currentUser?.trialStart &&
-    now <
-      new Date(currentUser.trialStart).getTime() +
-        3 * 24 * 60 * 60 * 1000;
+    loggedInUser?.trialUsed === true &&
+    loggedInUser?.trialEndDate &&
+    now < new Date(loggedInUser.trialEndDate).getTime();
 
-  // Check paid subscription
+  // CHECK PAID SUBSCRIPTION
   const subscriptionActive =
-    currentUser?.subscriptionStatus === "active" &&
-    currentUser?.subscriptionEndDate &&
-    now < Number(currentUser.subscriptionEndDate);
+    loggedInUser?.subscriptionStatus === "active" &&
+    loggedInUser?.subscriptionEndDate &&
+    now < new Date(loggedInUser.subscriptionEndDate).getTime();
+
+  // START FREE TRIAL
+  const startFreeTrial = async () => {
+    if (!loggedInUser) {
+      alert("Please log in first.");
+      return;
+    }
+
+    if (loggedInUser.trialUsed) {
+      alert("You have already used your free trial.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke(
+        "student-start-trial"
+      );
+
+      if (error) {
+        console.error("TRIAL ERROR:", error);
+        alert("Could not start your trial. Please try again.");
+        return;
+      }
+
+      if (data?.error) {
+        alert(data.error);
+        return;
+      }
+        const updatedUser = {
+          ...loggedInUser,
+
+          trialUsed: true,
+          trialStart: data.trialStartDate,
+          trialStartDate: data.trialStartDate,
+          trialEndDate: data.trialEndDate,
+
+          subscriptionStatus: "trial",
+          subscriptionActive: false,
+
+          subscriptionPlan: loggedInUser.subscriptionPlan,
+          subscriptionStartDate: loggedInUser.subscriptionStartDate,
+          subscriptionEndDate: loggedInUser.subscriptionEndDate,
+        };
+
+      sessionStorage.setItem(
+        "studyvaultLoggedIn",
+        JSON.stringify(updatedUser)
+      );
+
+      setLoggedInUser(updatedUser);
+
+      alert("Your 3-day free trial has started!");
+    } catch (error) {
+      console.error("START TRIAL ERROR:", error);
+      alert("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   let statusTitle = "No Active Subscription";
   let statusText =
@@ -111,9 +167,13 @@ function Subscription() {
               resources.
             </p>
 
-            <button className="trial-button">
-              Start 3-Day Free Trial
-            </button>
+            <button
+            className="trial-button"
+            onClick={startFreeTrial}
+            disabled={loading}
+          >
+            {loading ? "Starting Trial..." : "Start 3-Day Free Trial"}
+          </button>
           </div>
         </section>
       ) : null}
@@ -176,7 +236,7 @@ function Subscription() {
               </span>
             </div>
 
-            <h3>ZMW100.00</h3>
+            <h3>ZMW250.00</h3>
 
             <p className="plan-period">
               per semester
@@ -190,14 +250,14 @@ function Subscription() {
               <li>✓ Premium content access</li>
             </ul>
 
-            <button
-  className="plan-button"
-  onClick={() =>
-    window.location.href = "/payments?plan=semester&amount=100"
-  }
->
-  Subscribe for Semester
-</button>
+           <button
+            className="plan-button"
+            onClick={() =>
+              window.location.href = "/payments?plan=semester&amount=250"
+            }
+          >
+            Subscribe for Semester
+          </button>
           </div>
 
         </div>

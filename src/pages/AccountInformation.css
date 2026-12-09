@@ -410,3 +410,144 @@
     font-size: 22px;
   }
 }
+/* =====================================
+   EDIT ACCOUNT INFORMATION
+===================================== */
+
+.edit-account-btn {
+  margin-top: 22px;
+  padding: 12px 22px;
+  background: #172d55;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.3s ease;
+}
+
+.edit-account-btn:hover {
+  background: #36ad70;
+}
+
+/* EDIT FORM */
+
+.account-edit-form {
+  margin-top: 25px;
+  padding: 25px;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  max-width: 600px;
+}
+
+.account-edit-form h3 {
+  color: #172d55;
+  margin-bottom: 22px;
+  font-size: 20px;
+}
+
+.account-edit-form label {
+  display: block;
+  margin: 15px 0 7px;
+  color: #172d55;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.account-edit-form input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  outline: none;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.account-edit-form input:focus {
+  border-color: #36ad70;
+  box-shadow: 0 0 0 3px rgba(54, 173, 112, 0.12);
+}
+
+.account-edit-form input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+  cursor: not-allowed;
+}
+
+.account-edit-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.save-account-btn,
+.cancel-account-btn {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.save-account-btn {
+  background: #172d55;
+  color: white;
+}
+
+.save-account-btn:hover {
+  background: #36ad70;
+}
+
+.save-account-btn:disabled,
+.cancel-account-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.cancel-account-btn {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.cancel-account-btn:hover {
+  background: #d1d5db;
+}
+
+/* MESSAGES */
+
+.account-update-error {
+  color: #dc2626;
+  font-size: 13px;
+  margin-top: 15px;
+}
+
+.account-update-success {
+  color: #16a34a;
+  font-size: 13px;
+  margin-top: 15px;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .account-edit-form {
+    padding: 18px;
+  }
+
+  .account-edit-buttons {
+    flex-direction: column;
+  }
+
+  .save-account-btn,
+  .cancel-account-btn {
+    width: 100%;
+  }
+
+  .edit-account-btn {
+    width: 100%;
+  }
+}

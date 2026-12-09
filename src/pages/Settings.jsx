@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { supabase } from "../supabaseClient";
 import "./Settings.css";
 
 function Settings() {
@@ -14,7 +15,6 @@ function Settings() {
 
   const [editing, setEditing] = useState({});
   const [currentPassword, setCurrentPassword] = useState("");
-  const [verificationCode, setVerificationCode] = useState("");
 
   const [passwordStep, setPasswordStep] = useState(0);
   const [newPassword, setNewPassword] = useState("");
@@ -24,43 +24,107 @@ function Settings() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  // =====================================
+  // LOAD ACCOUNT
+  // =====================================
+
   useEffect(() => {
     loadAccount();
   }, []);
 
-  const loadAccount = () => {
-    const loggedInUser = JSON.parse(
-      sessionStorage.getItem("studyvaultLoggedIn") || "null"
-    );
+  const loadAccount = async () => {
+    setError("");
 
-    const users = JSON.parse(
-      localStorage.getItem("studyvaultUsers") || "[]"
-    );
+    try {
+      const {
+        data: { user: authUser },
+        error: authError,
+      } = await supabase.auth.getUser();
 
-    if (!loggedInUser) {
-      setError("Please log in to access Settings.");
-      return;
+      if (authError || !authUser) {
+        setError("Please log in to access Settings.");
+        return;
+      }
+
+      const { data: profile, error: profileError } =
+        await supabase
+          .from("profiles")
+          .select(`
+            id,
+            full_name,
+            student_id,
+            email,
+            phone,
+            programme,
+            profile_photo,
+            trial_used,
+            trial_start_date,
+            trial_end_date,
+            subscription_status,
+            subscription_plan,
+            subscription_start_date,
+            subscription_end_date,
+            payment_amount,
+            payment_method,
+            transaction_id,
+            payment_date
+          `)
+          .eq("id", authUser.id)
+          .single();
+
+      if (profileError || !profile) {
+        setError("Account could not be found.");
+        return;
+      }
+
+      const account = {
+        id: profile.id,
+        fullName: profile.full_name || "",
+        studentId: profile.student_id || "",
+        email: profile.email || "",
+        phoneNumber: profile.phone || "",
+        programme: profile.programme || "",
+        profilePicture: profile.profile_photo || "",
+
+        trialUsed: profile.trial_used ?? false,
+        trialStartDate: profile.trial_start_date,
+        trialEndDate: profile.trial_end_date,
+
+        subscriptionStatus: profile.subscription_status,
+        subscriptionPlan: profile.subscription_plan,
+        subscriptionStartDate: profile.subscription_start_date,
+        subscriptionEndDate: profile.subscription_end_date,
+
+        paymentAmount: profile.payment_amount,
+        paymentMethod: profile.payment_method,
+        transactionId: profile.transaction_id,
+        paymentDate: profile.payment_date,
+      };
+
+      setUser(account);
+
+      setFormData({
+        fullName: account.fullName,
+        studentId: account.studentId,
+        phoneNumber: account.phoneNumber,
+        email: account.email,
+        programme: account.programme,
+      });
+
+      sessionStorage.setItem(
+        "studyvaultLoggedIn",
+        JSON.stringify(account)
+      );
+
+    } catch (err) {
+      console.error("LOAD SETTINGS ERROR:", err);
+      setError("Could not load your account details.");
     }
-
-    const account = users.find(
-      (item) => item.studentId === loggedInUser.studentId
-    );
-
-    if (!account) {
-      setError("Account could not be found.");
-      return;
-    }
-
-    setUser(account);
-
-    setFormData({
-      fullName: account.fullName || account.name || "",
-      studentId: account.studentId || "",
-      phoneNumber: account.phoneNumber || "",
-      email: account.email || "",
-      programme: account.programme || account.program || "",
-    });
   };
+
+  // =====================================
+  // ACCOUNT FIELDS
+  // =====================================
 
   const fields = [
     {
@@ -90,10 +154,17 @@ function Settings() {
     },
   ];
 
+  // =====================================
+  // HANDLE INPUT CHANGES
+  // =====================================
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    if (name === "studentId" && !/^\d{0,8}$/.test(value)) {
+    if (
+      name === "phoneNumber" &&
+      !/^\d{0,10}$/.test(value)
+    ) {
       return;
     }
 
@@ -102,6 +173,10 @@ function Settings() {
       [name]: value,
     }));
   };
+
+  // =====================================
+  // START EDITING
+  // =====================================
 
   const startEditing = (field) => {
     setEditing((previous) => ({
@@ -113,202 +188,142 @@ function Settings() {
     setError("");
   };
 
+  // =====================================
+  // CANCEL EDITING
+  // =====================================
+
   const cancelEditing = (field) => {
     setFormData((previous) => ({
       ...previous,
       [field]:
         field === "fullName"
-          ? user.fullName || user.name || ""
-          : field === "programme"
-          ? user.programme || user.program || ""
-          : user[field] || "",
+          ? user.fullName
+          : user.phoneNumber,
     }));
 
     setEditing((previous) => ({
       ...previous,
       [field]: false,
     }));
+
+    setCurrentPassword("");
+    setError("");
+    setMessage("");
   };
 
-  const validateDetails = () => {
-    if (
-      !formData.fullName.trim() ||
-      !formData.studentId.trim() ||
-      !formData.phoneNumber.trim() ||
-      !formData.programme.trim()
-    ) {
-      return "Please complete all required account details.";
-    }
+  // =====================================
+  // SAVE ACCOUNT INFORMATION
+  // =====================================
 
-    if (formData.studentId.length !== 8) {
-      return "Student ID must contain exactly 8 digits.";
-    }
-
-    return null;
-  };
-
-  // Save account changes after password and SMS verification
   const saveAccountChanges = async () => {
     setMessage("");
     setError("");
 
-    const validationError = validateDetails();
+    if (!formData.fullName.trim()) {
+      setError("Please enter your full name.");
+      return;
+    }
 
-    if (validationError) {
-      setError(validationError);
+    if (!/^\d{10}$/.test(formData.phoneNumber)) {
+      setError(
+        "Phone number must contain exactly 10 digits."
+      );
       return;
     }
 
     if (!currentPassword) {
-      setError("Enter your current password to continue.");
-      return;
-    }
-
-    if (currentPassword !== user.password) {
-      setError("Your current password is incorrect.");
-      return;
-    }
-
-    const users = JSON.parse(
-      localStorage.getItem("studyvaultUsers") || "[]"
-    );
-
-    const duplicate = users.find(
-      (account) =>
-        account.studentId === formData.studentId &&
-        account.studentId !== user.studentId
-    );
-
-    if (duplicate) {
-      setError("This Student ID is already registered.");
+      setError(
+        "Enter your current password to continue."
+      );
       return;
     }
 
     setLoading(true);
 
     try {
-      const response = await fetch(
-        "http://localhost:5000/send-account-update-code",
+      const {
+        data,
+        error: functionError,
+      } = await supabase.functions.invoke(
+        "student-update-profile",
         {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
+          body: {
+            fullName: formData.fullName.trim(),
+            phoneNumber: formData.phoneNumber.trim(),
+            currentPassword,
           },
-          body: JSON.stringify({
-            studentId: user.studentId,
-            phoneNumber: user.phoneNumber,
-          }),
         }
       );
 
-      const result = await response.json();
+      if (functionError) {
+        console.error(
+          "ACCOUNT UPDATE ERROR:",
+          functionError
+        );
 
-      if (!response.ok || !result.success) {
         throw new Error(
-          result.message || "Could not send verification code."
+          "Could not update your account information. Please try again."
         );
       }
 
-      setMessage(
-        `Verification code sent to your registered number ${user.phoneNumber}.`
-      );
-
-      setEditing((previous) => ({
-        ...previous,
-        verification: true,
-      }));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyAndSaveDetails = async () => {
-    if (!verificationCode.trim()) {
-      setError("Enter the verification code.");
-      return;
-    }
-
-    setLoading(true);
-    setError("");
-    setMessage("");
-
-    try {
-      const response = await fetch(
-        "http://localhost:5000/verify-account-update-code",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            studentId: user.studentId,
-            phoneNumber: user.phoneNumber,
-            code: verificationCode,
-          }),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(result.message || "Verification failed.");
+      if (!data?.success) {
+        throw new Error(
+          data?.message || "Account update failed."
+        );
       }
 
-      const users = JSON.parse(
-        localStorage.getItem("studyvaultUsers") || "[]"
-      );
-
-      const updatedUsers = users.map((account) =>
-        account.studentId === user.studentId
-          ? {
-              ...account,
-              fullName: formData.fullName.trim(),
-              name: formData.fullName.trim(),
-              studentId: formData.studentId,
-              phoneNumber: formData.phoneNumber.trim(),
-              email: formData.email.trim(),
-              programme: formData.programme.trim(),
-              program: formData.programme.trim(),
-            }
-          : account
-      );
-
-      localStorage.setItem(
-        "studyvaultUsers",
-        JSON.stringify(updatedUsers)
-      );
+      const profile = data.profile || {};
 
       const updatedUser = {
         ...user,
-        fullName: formData.fullName.trim(),
-        name: formData.fullName.trim(),
-        studentId: formData.studentId,
-        phoneNumber: formData.phoneNumber.trim(),
-        email: formData.email.trim(),
-        programme: formData.programme.trim(),
-        program: formData.programme.trim(),
+
+        fullName:
+          profile.fullName ??
+          formData.fullName.trim(),
+
+        phoneNumber:
+          profile.phoneNumber ??
+          formData.phoneNumber.trim(),
       };
+
+      setUser(updatedUser);
+
+      setFormData((previous) => ({
+        ...previous,
+        fullName: updatedUser.fullName,
+        phoneNumber: updatedUser.phoneNumber,
+      }));
 
       sessionStorage.setItem(
         "studyvaultLoggedIn",
         JSON.stringify(updatedUser)
       );
 
-      setUser(updatedUser);
       setCurrentPassword("");
-      setVerificationCode("");
       setEditing({});
-      setMessage("Your account details have been updated successfully.");
+
+      setMessage(
+        data.message ||
+        "Your account information has been updated successfully."
+      );
+
     } catch (err) {
-      setError(err.message);
+      console.error("SAVE ACCOUNT ERROR:", err);
+
+      setError(
+        err.message ||
+        "Could not update your account information."
+      );
+
     } finally {
       setLoading(false);
     }
   };
 
-  // Password requirements
+  // =====================================
+  // PASSWORD VALIDATION
+  // =====================================
+
   const validatePassword = (password) => {
     if (password.length < 9) {
       return "Password must contain at least 9 characters.";
@@ -329,27 +344,77 @@ function Settings() {
     return null;
   };
 
-  // First verify previous password
-  const confirmPreviousPassword = () => {
+  // =====================================
+  // VERIFY PREVIOUS PASSWORD
+  // =====================================
+
+  const confirmPreviousPassword = async () => {
     setError("");
     setMessage("");
 
-    if (currentPassword !== user.password) {
-      setError("Your previous password is incorrect.");
+    if (!currentPassword) {
+      setError("Enter your previous password.");
       return;
     }
 
-    setCurrentPassword("");
-    setPasswordStep(2);
-    setMessage("Previous password confirmed. Create your new password.");
+    setLoading(true);
+
+    try {
+      const {
+        data: { user: authUser },
+        error: authUserError,
+      } = await supabase.auth.getUser();
+
+      if (authUserError || !authUser) {
+        throw new Error(
+          "Your session has expired. Please log in again."
+        );
+      }
+
+      const { error: passwordError } =
+        await supabase.auth.signInWithPassword({
+          email: authUser.email,
+          password: currentPassword,
+        });
+
+      if (passwordError) {
+        throw new Error(
+          "Your previous password is incorrect."
+        );
+      }
+
+      setCurrentPassword("");
+      setPasswordStep(2);
+
+      setMessage(
+        "Previous password confirmed. Create your new password."
+      );
+
+    } catch (err) {
+      console.error(
+        "PASSWORD VERIFICATION ERROR:",
+        err
+      );
+
+      setError(
+        err.message || "Password verification failed."
+      );
+
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // Save new password
-  const saveNewPassword = () => {
+  // =====================================
+  // SAVE NEW PASSWORD
+  // =====================================
+
+  const saveNewPassword = async () => {
     setError("");
     setMessage("");
 
-    const validationError = validatePassword(newPassword);
+    const validationError =
+      validatePassword(newPassword);
 
     if (validationError) {
       setError(validationError);
@@ -361,39 +426,45 @@ function Settings() {
       return;
     }
 
-    const users = JSON.parse(
-      localStorage.getItem("studyvaultUsers") || "[]"
-    );
+    setLoading(true);
 
-    const updatedUsers = users.map((account) =>
-      account.studentId === user.studentId
-        ? { ...account, password: newPassword }
-        : account
-    );
+    try {
+      const {
+        error: updatePasswordError,
+      } = await supabase.auth.updateUser({
+        password: newPassword,
+      });
 
-    localStorage.setItem(
-      "studyvaultUsers",
-      JSON.stringify(updatedUsers)
-    );
+      if (updatePasswordError) {
+        throw new Error(
+          updatePasswordError.message ||
+          "Could not change your password."
+        );
+      }
 
-    const updatedUser = {
-      ...user,
-      password: newPassword,
-    };
+      setPasswordStep(0);
+      setNewPassword("");
+      setConfirmPassword("");
 
-    setUser(updatedUser);
+      setMessage(
+        "Your password has been changed successfully."
+      );
 
-    sessionStorage.setItem(
-      "studyvaultLoggedIn",
-      JSON.stringify(updatedUser)
-    );
+    } catch (err) {
+      console.error("PASSWORD UPDATE ERROR:", err);
 
-    setPasswordStep(0);
-    setNewPassword("");
-    setConfirmPassword("");
+      setError(
+        err.message || "Could not change your password."
+      );
 
-    setMessage("Your password has been changed successfully.");
+    } finally {
+      setLoading(false);
+    }
   };
+
+  // =====================================
+  // LOADING
+  // =====================================
 
   if (!user) {
     return (
@@ -403,15 +474,24 @@ function Settings() {
     );
   }
 
+  // =====================================
+  // PAGE
+  // =====================================
+
   return (
     <div className="settings-page">
-
       <div className="settings-container">
+
+        {/* HEADER */}
 
         <div className="settings-header">
           <p>STUDYVAULT CBU</p>
+
           <h1>Settings</h1>
-          <span>Manage your personal account details and password.</span>
+
+          <span>
+            Manage your personal account details and password.
+          </span>
         </div>
 
         {/* ACCOUNT DETAILS */}
@@ -421,14 +501,20 @@ function Settings() {
           <div className="settings-card-heading">
             <div>
               <h2>Account Details</h2>
-              <p>Update your registered information.</p>
+
+              <p>
+                Update your registered information.
+              </p>
             </div>
+
             <span>👤</span>
           </div>
 
           {fields.map((field) => (
-            <div className="settings-field" key={field.key}>
-
+            <div
+              className="settings-field"
+              key={field.key}
+            >
               <div className="settings-field-content">
 
                 <label>{field.label}</label>
@@ -440,82 +526,78 @@ function Settings() {
                     value={formData[field.key]}
                     onChange={handleChange}
                     maxLength={
-                      field.key === "studentId" ? 8 : undefined
+                      field.key === "phoneNumber"
+                        ? 10
+                        : undefined
                     }
                   />
                 ) : (
-                  <p>{field.value || "Not provided"}</p>
+                  <p>
+                    {field.value || "Not provided"}
+                  </p>
                 )}
 
               </div>
+
+              {/* ONLY FULL NAME AND PHONE ARE EDITABLE */}
 
               <div className="settings-field-actions">
-                {editing[field.key] ? (
-                  <button
-                    onClick={() => cancelEditing(field.key)}
-                    className="settings-cancel-button"
-                  >
-                    Cancel
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => startEditing(field.key)}
-                    className="settings-edit-button"
-                  >
-                    Edit
-                  </button>
-                )}
-              </div>
 
+                {["fullName", "phoneNumber"].includes(
+                  field.key
+                ) && (
+
+                  editing[field.key] ? (
+
+                    <button
+                      onClick={() =>
+                        cancelEditing(field.key)
+                      }
+                      className="settings-cancel-button"
+                    >
+                      Cancel
+                    </button>
+
+                  ) : (
+
+                    <button
+                      onClick={() =>
+                        startEditing(field.key)
+                      }
+                      className="settings-edit-button"
+                    >
+                      Edit
+                    </button>
+
+                  )
+
+                )}
+
+              </div>
             </div>
           ))}
 
-          {Object.values(editing).some(Boolean) && !editing.verification && (
+          {/* SAVE ACCOUNT CHANGES */}
+
+          {Object.values(editing).some(Boolean) && (
             <div className="settings-save-area">
 
               <input
                 type="password"
                 placeholder="Enter current password to save changes"
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={(e) =>
+                  setCurrentPassword(e.target.value)
+                }
               />
 
               <button
                 onClick={saveAccountChanges}
                 disabled={loading}
               >
-                {loading ? "Sending Code..." : "Save Changes"}
-              </button>
-
-            </div>
-          )}
-
-          {editing.verification && (
-            <div className="settings-verification">
-
-              <h3>SMS Verification</h3>
-
-              <p>
-                Enter the six-digit code sent to your registered phone number.
-              </p>
-
-              <input
-                type="text"
-                maxLength="6"
-                value={verificationCode}
-                onChange={(e) =>
-                  setVerificationCode(
-                    e.target.value.replace(/\D/g, "")
-                  )
-                }
-                placeholder="Enter verification code"
-              />
-
-              <button
-                onClick={verifyAndSaveDetails}
-                disabled={loading}
-              >
-                {loading ? "Verifying..." : "Confirm & Save Changes"}
+                {loading
+                  ? "Saving..."
+                  : "Save Changes"}
               </button>
 
             </div>
@@ -523,14 +605,17 @@ function Settings() {
 
         </div>
 
-        {/* PASSWORD */}
+        {/* PASSWORD AND SECURITY */}
 
         <div className="settings-card password-card">
 
           <div className="settings-card-heading">
             <div>
               <h2>Password & Security</h2>
-              <p>Manage your account password.</p>
+
+              <p>
+                Manage your account password.
+              </p>
             </div>
 
             <span>🔒</span>
@@ -558,26 +643,37 @@ function Settings() {
 
           </div>
 
+          {/* VERIFY OLD PASSWORD */}
+
           {passwordStep === 1 && (
             <div className="password-change-section">
 
               <h3>Verify Previous Password</h3>
 
-              <p>Enter your current password to continue.</p>
+              <p>
+                Enter your current password to continue.
+              </p>
 
               <input
                 type="password"
                 placeholder="Previous password"
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                onChange={(e) =>
+                  setCurrentPassword(e.target.value)
+                }
               />
 
-              <button onClick={confirmPreviousPassword}>
-                Confirm
+              <button
+                onClick={confirmPreviousPassword}
+                disabled={loading}
+              >
+                {loading ? "Checking..." : "Confirm"}
               </button>
 
             </div>
           )}
+
+          {/* CREATE NEW PASSWORD */}
 
           {passwordStep === 2 && (
             <div className="password-change-section">
@@ -588,28 +684,40 @@ function Settings() {
                 type="password"
                 placeholder="New password"
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                onChange={(e) =>
+                  setNewPassword(e.target.value)
+                }
               />
 
               <input
                 type="password"
                 placeholder="Confirm new password"
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                onChange={(e) =>
+                  setConfirmPassword(e.target.value)
+                }
               />
 
               <div className="password-requirements">
+
                 <p>Your password must have:</p>
+
                 <ul>
                   <li>At least 9 characters</li>
                   <li>One capital letter</li>
                   <li>One number</li>
                   <li>One special character</li>
                 </ul>
+
               </div>
 
-              <button onClick={saveNewPassword}>
-                Save Changes
+              <button
+                onClick={saveNewPassword}
+                disabled={loading}
+              >
+                {loading
+                  ? "Saving..."
+                  : "Save Changes"}
               </button>
 
             </div>
@@ -617,11 +725,15 @@ function Settings() {
 
         </div>
 
+        {/* SUCCESS MESSAGE */}
+
         {message && (
           <div className="settings-success-message">
             {message}
           </div>
         )}
+
+        {/* ERROR MESSAGE */}
 
         {error && (
           <div className="settings-error-message">
@@ -630,7 +742,6 @@ function Settings() {
         )}
 
       </div>
-
     </div>
   );
 }
