@@ -1,14 +1,8 @@
 import React from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import "./Schools.css";
 
 function Schools() {
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
-
-  // Remember what the user wanted from the home page
-  const resource = searchParams.get("resource");
-
   const schools = [
     {
       name: "School of Information and Communication Technology",
@@ -36,15 +30,6 @@ function Schools() {
     },
   ];
 
-  const handleSchoolClick = (path) => {
-    if (resource) {
-      const separator = path.includes("?") ? "&" : "?";
-      navigate(`${path}${separator}resource=${resource}`);
-    } else {
-      navigate(path);
-    }
-  };
-
   return (
     <div className="schools-page">
       <div className="schools-header">
@@ -59,11 +44,10 @@ function Schools() {
 
       <div className="schools-grid">
         {schools.map((school) => (
-          <div
+          <Link
+            to={school.path}
             className="school-card"
             key={school.shortName}
-            onClick={() => handleSchoolClick(school.path)}
-            style={{ cursor: "pointer" }}
           >
             <div className="school-icon">{school.icon}</div>
 
@@ -74,11 +58,7 @@ function Schools() {
             <h2>{school.name}</h2>
 
             <p>{school.description}</p>
-
-            <span className="school-explore">
-              Explore School →
-            </span>
-          </div>
+          </Link>
         ))}
       </div>
     </div>

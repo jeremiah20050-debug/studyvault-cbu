@@ -2129,4 +2129,58 @@ body {
   .hero-student {
     max-width: 50%;
   }
+}/* =========================================
+   INTAKE CARDS - COMPACT 3-COLUMN LAYOUT
+========================================= */
+
+.intake-section,
+.intake-options {
+  width: 100%;
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 0 15px;
+  box-sizing: border-box;
+}
+
+.intake-options,
+.intake-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 15px !important;
+  width: 100%;
+}
+
+.intake-card {
+  min-width: 0;
+  min-height: 65px;
+  padding: 14px 10px !important;
+  border-radius: 12px;
+  font-size: 15px;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+}
+
+.intake-card h3 {
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Smaller screens */
+@media (max-width: 600px) {
+  .intake-options,
+  .intake-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+
+  .intake-card {
+    min-height: 55px;
+    padding: 10px 5px !important;
+    font-size: 12px;
+  }
+
+  .intake-card h3 {
+    font-size: 11px;
+  }
 }

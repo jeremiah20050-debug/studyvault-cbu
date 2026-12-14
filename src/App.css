@@ -1822,4 +1822,553 @@ body {
   .document-view-btn {
     padding: 7px 13px;
   }
+}/* =========================================
+   STUDYVAULT - SMALLER COURSE CARDS
+========================================= */
+
+.courses-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.courses-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+  max-width: 1050px;
+  margin: 20px auto 35px;
+  box-sizing: border-box;
+}
+
+.courses-page .course-card {
+  min-width: 0;
+  min-height: 190px;
+  padding: 22px 18px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-wrap: break-word;
+}
+
+.courses-page .course-card h2 {
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+
+.courses-page .course-card h3 {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 15px;
+}
+
+.courses-page .course-button {
+  font-size: 13px;
+  padding: 10px 14px;
+  align-self: flex-start;
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .courses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .courses-page {
+    padding: 12px;
+  }
+
+  .courses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .courses-page .course-card {
+    min-height: 170px;
+    padding: 16px 12px;
+  }
+
+  .courses-page .course-card h2 {
+    font-size: 19px;
+  }
+
+  .courses-page .course-card h3 {
+    font-size: 13px;
+  }
+
+  .courses-page .course-button {
+    font-size: 11px;
+    padding: 9px 10px;
+  }
+}
+
+/* VERY SMALL PHONES */
+@media (max-width: 360px) {
+  .courses-grid {
+    grid-template-columns: 1fr;
+  }
+}/* =========================================
+   STUDYVAULT HOMEPAGE IMPROVEMENTS
+========================================= */
+
+/* Prevent horizontal overflow */
+.home-page {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+.home-page * {
+  box-sizing: border-box;
+}
+
+/* Smaller homepage feature cards */
+.home-page .home-features {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 35px 20px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.home-page .feature-card {
+  min-width: 0;
+  min-height: 190px;
+  padding: 22px;
+  border-radius: 18px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow-wrap: break-word;
+}
+
+.home-page .feature-card h2 {
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+.home-page .feature-card p {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* StudyVault promotional section */
+.home-promotion {
+  width: 100%;
+  max-width: 1100px;
+  margin: 15px auto 50px;
+  padding: 45px 25px;
+  background: #f3f7fc;
+  border-radius: 22px;
+  text-align: center;
+}
+
+.home-promotion h2 {
+  color: #172d55;
+  font-size: 30px;
+  margin-bottom: 15px;
+}
+
+.home-promotion > p {
+  max-width: 700px;
+  margin: 0 auto 30px;
+  color: #555;
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.home-promotion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  text-align: left;
+}
+
+.home-promotion-card {
+  background: white;
+  padding: 22px;
+  border-radius: 15px;
+  box-shadow: 0 5px 18px rgba(0, 0, 0, 0.05);
+}
+
+.home-promotion-card h3 {
+  color: #172d55;
+  font-size: 17px;
+  margin-bottom: 10px;
+}
+
+.home-promotion-card p {
+  color: #666;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.home-promotion .promotion-button {
+  display: inline-block;
+  margin-top: 25px;
+  padding: 13px 27px;
+  background: #36ad70;
+  color: white;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+/* Tablet */
+@media (max-width: 900px) {
+  .home-page .home-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-promotion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .home-page .home-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 25px 12px;
+  }
+
+  .home-page .feature-card {
+    min-height: 165px;
+    padding: 15px 10px;
+    border-radius: 14px;
+  }
+
+  .home-page .feature-card h2 {
+    font-size: 16px;
+  }
+
+  .home-page .feature-card p {
+    font-size: 12px;
+  }
+
+  .home-promotion {
+    width: calc(100% - 24px);
+    padding: 30px 15px;
+    margin-bottom: 30px;
+  }
+
+  .home-promotion h2 {
+    font-size: 23px;
+  }
+
+  .home-promotion > p {
+    font-size: 14px;
+  }
+
+  .home-promotion-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+/* =========================================
+   IS110 EXAM INTAKE CARDS
+   THREE CARDS PER ROW
+========================================= */
+
+.materials-page .intake-section {
+  width: 100%;
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 0 15px;
+  box-sizing: border-box;
+}
+
+.materials-page .intake-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 15px !important;
+  width: 100%;
+  max-width: 900px;
+  margin: 25px auto;
+}
+
+.materials-page .intake-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 65px;
+  padding: 12px 8px !important;
+  font-size: 15px !important;
+  border-radius: 12px !important;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .materials-page .intake-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+
+  .materials-page .intake-card {
+    min-height: 55px;
+    padding: 8px 4px !important;
+    font-size: 12px !important;
+  }
+}
+/* =========================================
+   COURSE MATERIALS - COMPACT THREE COLUMNS
+========================================= */
+
+.materials-page .materials-options {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  width: 100%;
+  max-width: 1000px;
+  margin: 35px auto;
+  padding: 0 15px;
+  box-sizing: border-box;
+}
+
+.materials-page .material-option {
+  min-width: 0;
+  min-height: 180px;
+  padding: 20px 15px !important;
+  border-radius: 14px !important;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow-wrap: break-word;
+}
+
+.materials-page .material-option h2 {
+  font-size: 19px;
+  margin-bottom: 10px;
+}
+
+.materials-page .material-option p {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.materials-page .material-option .material-button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .materials-page .materials-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    padding: 0 12px;
+  }
+
+  .materials-page .material-option {
+    min-height: 165px;
+    padding: 14px 10px !important;
+  }
+
+  .materials-page .material-option h2 {
+    font-size: 15px;
+  }
+
+  .materials-page .material-option p {
+    font-size: 12px;
+  }
+
+  .materials-page .material-option .material-button {
+    font-size: 11px;
+    padding: 8px;
+  }
+}
+/* =========================================
+   COURSE CARDS - CENTERED DESIGN
+========================================= */
+
+.courses-page .courses-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  max-width: 1000px;
+  margin: 25px auto 40px;
+  padding: 0 15px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.courses-page .course-card {
+  min-width: 0;
+  min-height: 175px !important;
+  padding: 20px 12px !important;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center !important;
+  align-items: center !important;
+  text-align: center !important;
+  box-sizing: border-box;
+  border-radius: 15px;
+}
+
+.courses-page .course-card h2 {
+  font-size: 21px;
+  margin: 0 0 10px;
+  text-align: center;
+}
+
+.courses-page .course-card h3 {
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0 0 15px;
+  text-align: center;
+}
+
+.courses-page .course-card .course-button {
+  display: inline-flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  align-self: center !important;
+  text-align: center !important;
+  margin: 0 auto !important;
+  font-size: 13px;
+  padding: 10px 17px;
+}
+
+/* TABLET */
+@media (max-width: 900px) {
+  .courses-page .courses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .courses-page .courses-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    padding: 0 10px;
+  }
+
+  .courses-page .course-card {
+    min-height: 155px !important;
+    padding: 14px 8px !important;
+  }
+
+  .courses-page .course-card h2 {
+    font-size: 18px;
+  }
+
+  .courses-page .course-card h3 {
+    font-size: 12px;
+  }
+
+  .courses-page .course-card .course-button {
+    font-size: 11px;
+    padding: 9px 10px;
+  }
+}
+
+/* VERY SMALL PHONES */
+@media (max-width: 360px) {
+  .courses-page .courses-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+/* =========================================
+   EXTRA COMPACT SCHOOL CARDS
+========================================= */
+
+.schools-page {
+  padding: 25px 15px !important;
+}
+
+.schools-header {
+  margin-bottom: 22px !important;
+}
+
+.schools-header h1 {
+  font-size: 26px !important;
+  margin: 10px 0 !important;
+}
+
+.schools-header p {
+  font-size: 13px !important;
+}
+
+.schools-grid {
+  max-width: 850px !important;
+  gap: 12px !important;
+}
+
+.school-card {
+  min-height: 175px !important;
+  padding: 13px 12px !important;
+  border-radius: 12px !important;
+}
+
+.school-icon {
+  width: 35px !important;
+  height: 35px !important;
+  font-size: 18px !important;
+  margin-bottom: 8px !important;
+  border-radius: 9px !important;
+}
+
+.school-short-name {
+  font-size: 10px !important;
+}
+
+.school-card h2 {
+  font-size: 14px !important;
+  line-height: 1.3 !important;
+  margin: 6px 0 !important;
+}
+
+.school-card p {
+  font-size: 11px !important;
+  line-height: 1.4 !important;
+  margin-bottom: 10px !important;
+}
+
+.school-explore {
+  font-size: 11px !important;
+}
+
+@media (max-width: 600px) {
+  .schools-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 9px !important;
+  }
+
+  .school-card {
+    min-height: 165px !important;
+    padding: 10px 8px !important;
+  }
+
+  .school-card h2 {
+    font-size: 12px !important;
+  }
+
+  .school-card p {
+    font-size: 10px !important;
+  }
+}
+/* Hide Explore Materials button on school cards */
+.school-explore {
+  display: none !important;
 }
