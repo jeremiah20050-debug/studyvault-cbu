@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import LoginLoading from "../components/LoginLoading";
 import "./Login.css";
@@ -141,7 +141,7 @@ function Login() {
 
       <div className="login-page">
 
-        <a href="/" className="login-home-button">
+        <Link to="/" className="login-home-button">
           <svg viewBox="0 0 24 24" className="login-home-icon">
             <path
               d="M3 10.5L12 3l9 7.5"
@@ -172,7 +172,7 @@ function Login() {
           </svg>
 
           <span>Home</span>
-        </a>
+       </Link>
 
         <div className="login-header">
           <h1>LOGIN</h1>
@@ -257,7 +257,7 @@ function Login() {
             </div>
 
             <div className="forgot-password">
-              <a href="/forgot-password">Forgot Password?</a>
+              <Link to="/forgot-password">Forgot Password?</Link>
             </div>
 
             <button
@@ -273,9 +273,9 @@ function Login() {
           <div className="register-section">
             <p>Don't have an account?</p>
 
-            <a href="/register" className="register-button">
+           <Link to="/register" className="register-button">
               Register
-            </a>
+            </Link>
           </div>
 
         </div>

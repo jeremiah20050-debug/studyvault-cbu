@@ -428,9 +428,13 @@ function App() {
           ALL MATERIALS
       ========================= */}
 
-      <Route
+            <Route
         path="/materials"
-        element={<Materials />}
+        element={
+          <ProtectedRoute>
+            <Materials />
+          </ProtectedRoute>
+        }
       />
 
 
@@ -438,9 +442,13 @@ function App() {
           IS110
       ========================= */}
 
-      <Route
+            <Route
         path="/materials/is110"
-        element={<IS110Materials />}
+        element={
+          <ProtectedRoute>
+            <IS110Materials />
+          </ProtectedRoute>
+        }
       />
 
       <Route
@@ -596,7 +604,11 @@ function App() {
 
       <Route
         path="/materials/is130"
-        element={<CourseMaterials />}
+        element={
+          <ProtectedRoute>
+            <CourseMaterials />
+          </ProtectedRoute>
+        }
       />
 
       <Route
@@ -764,7 +776,11 @@ function App() {
 
       <Route
         path="/materials/:courseCode"
-        element={<CourseMaterials />}
+        element={
+          <ProtectedRoute>
+            <CourseMaterials />
+          </ProtectedRoute>
+        }
       />
 
       <Route
