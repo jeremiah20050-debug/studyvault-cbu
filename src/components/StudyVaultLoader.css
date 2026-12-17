@@ -1,0 +1,72 @@
+.studyvault-loader {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #ffffff !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  z-index: 2147483647 !important;
+  overflow: hidden !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.vault-animation {
+  width: 64px;
+  height: 64px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0;
+  animation: none !important;
+  transform: none !important;
+}
+
+.vault-animation span {
+  width: 32px;
+  height: 32px;
+  display: block;
+  animation: vaultMerge 2.4s infinite ease-in-out;
+}
+
+.vault-animation span:nth-child(1),
+.vault-animation span:nth-child(4) {
+  background: #172d55;
+}
+
+.vault-animation span:nth-child(2),
+.vault-animation span:nth-child(3) {
+  background: #36ad70;
+}
+
+.vault-animation span:nth-child(1) {
+  transform-origin: bottom right;
+}
+
+.vault-animation span:nth-child(2) {
+  transform-origin: bottom left;
+}
+
+.vault-animation span:nth-child(3) {
+  transform-origin: top right;
+}
+
+.vault-animation span:nth-child(4) {
+  transform-origin: top left;
+}
+
+@keyframes vaultMerge {
+  0%, 100% {
+    transform: scale(1);
+    border-radius: 3px;
+  }
+
+  50% {
+    transform: scale(0.72);
+    border-radius: 7px;
+  }
+}

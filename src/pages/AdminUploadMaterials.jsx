@@ -7,8 +7,10 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MATERIAL_CATEGORIES = [
   { value: "lecture_notes", label: "Lecture Notes" },
   { value: "videos", label: "Videos" },
+  { value: "other_materials", label: "Other Materials" },
   { value: "tests", label: "Tests" },
-  { value: "past_papers", label: "Past Examination Papers" },
+  { value: "past_papers", label: "Past Papers" },
+  { value: "exam_papers", label: "Exam Papers" },
 ];
 
 function AdminUploadMaterials() {
@@ -35,7 +37,7 @@ function AdminUploadMaterials() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const requiresIntake = ["tests", "past_papers"].includes(category);
+  const requiresIntake = ["tests", "exam_papers"].includes(category);
 
   useEffect(() => {
     loadSchools();
@@ -73,7 +75,8 @@ console.log("CURRENT AUTH EMAIL:", sessionData.session?.user?.email);
       .from("schools")
       .select("id, name, code")
       .order("name");
-
+    console.log("SCHOOLS DATA:", data);
+    console.log("SCHOOLS ERROR:", error);
     if (error) {
       setError("Could not load schools: " + error.message);
     } else {
@@ -249,6 +252,23 @@ console.log("CURRENT AUTH EMAIL:", sessionData.session?.user?.email);
 
     try {
       const selectedIntakeId = await getOrCreateIntake();
+      const selectedCourse = courses.find(
+  (course) => course.id === courseId
+);
+
+const selectedIntake = intakes.find(
+  (intake) => intake.id === selectedIntakeId
+);
+
+console.log("UPLOAD SELECTION CHECK:", {
+  schoolId,
+  programmeId,
+  courseId,
+  selectedCourseCode: selectedCourse?.course_code,
+  category,
+  intakeId: selectedIntakeId,
+  intakeName: selectedIntake?.name || newIntakeName,
+});
 
       const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
 

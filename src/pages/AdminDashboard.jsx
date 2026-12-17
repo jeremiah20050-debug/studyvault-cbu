@@ -136,16 +136,16 @@ const canAccess = (section) => {
     return section !== "Administrators";
   }
 
-  const permissions = {
-    "Upload Materials": ["Content Manager", "Academic Manager"],
-    "Manage Materials": ["Content Manager", "Academic Manager"],
-    Students: ["Support", "Academic Manager"],
-    Payments: ["Finance Manager"],
-    Announcements: ["Moderator"],
-    Settings: [],
-    Administrators: [],
-  };
-
+ const permissions = {
+  "Upload Materials": ["Content Manager", "Academic Manager"],
+  "Manage Materials": ["Content Manager", "Academic Manager"],
+  Students: ["Support", "Academic Manager"],
+  Payments: ["Finance Manager"],
+  Announcements: ["Moderator"],
+  "Academic Structure": ["Academic Manager"],
+  Settings: [],
+  Administrators: [],
+};
   return (permissions[section] || []).some((role) =>
     assignedRoles.includes(role)
   );
@@ -443,6 +443,11 @@ const canAccess = (section) => {
       Announcements
     </button>
   )}
+  {canAccess("Academic Structure") && (
+  <button onClick={() => navigate("/admin-academic-structure")}>
+    Academic Structure
+  </button>
+)}
   {isOwner && (
     <button onClick={() => navigate("/admin-administrators")}>
       Administrators

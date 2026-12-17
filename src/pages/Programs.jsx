@@ -1,5 +1,7 @@
-import React from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { supabase } from "../supabaseClient";
+import StudyVaultLoader from "../components/StudyVaultLoader";
 
 function Programs() {
   const location = useLocation();
@@ -9,54 +11,113 @@ function Programs() {
   const selectedSchool = searchParams.get("school");
   const selectedResource = searchParams.get("resource");
 
-  const schoolPrograms = {
-    sict: {
-      title: "School of Information and Communication Technology",
-      programs: [
-        {
-          name: "Information Systems",
-          degree: "Bachelor of Science in Information Systems",
-          icon: "💻",
-          number: "01",
-          link: "/courses",
-        },
-        {
-          name: "Computer Science",
-          degree: "Bachelor of Science in Computer Science",
-          icon: "🖥️",
-          number: "02",
-          link: null,
-        },
-        {
-          name: "Computer Engineering",
-          degree: "Bachelor of Science in Computer Engineering",
-          icon: "⚙️",
-          number: "03",
-          link: null,
-        },
-      ],
-    },
+  const [school, setSchool] = useState(null);
+  const [programs, setPrograms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-    engineering: {
-      title: "School of Engineering",
-      programs: [],
-    },
+  const normalize = (value) =>
+    (value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-    business: {
-      title: "School of Business Studies",
-      programs: [],
-    },
+  const getProgramIcon = (name) => {
+    const value = name.toLowerCase();
+
+    if (value.includes("information system")) return "💻";
+    if (value.includes("computer science")) return "🖥️";
+    if (value.includes("engineering")) return "⚙️";
+    if (value.includes("business")) return "📊";
+    if (value.includes("accounting")) return "📈";
+    if (value.includes("finance")) return "💰";
+    if (value.includes("education")) return "📚";
+
+    return "🎓";
   };
 
-  const currentSchool = schoolPrograms[selectedSchool];
+  useEffect(() => {
+    let mounted = true;
 
-  // Keep the selected resource when going from Programs to Courses
-  const getProgramLink = (programLink) => {
-    if (!selectedResource) {
-      return programLink;
+    const fetchPrograms = async () => {
+      setLoading(true);
+      setError("");
+      setSchool(null);
+      setPrograms([]);
+
+      try {
+        if (!selectedSchool) {
+          throw new Error("No school was selected.");
+        }
+
+        // Fetch schools from Supabase.
+        const { data: schoolsData, error: schoolsError } =
+          await supabase
+            .from("schools")
+            .select("id, name, code")
+            .order("name");
+
+        if (schoolsError) throw schoolsError;
+
+        // Match the selected school using its database code or name.
+        const selectedKey = normalize(selectedSchool);
+
+        const matchedSchool = (schoolsData || []).find((item) => {
+          return (
+            normalize(item.code) === selectedKey ||
+            normalize(item.name) === selectedKey
+          );
+        });
+
+        if (!matchedSchool) {
+          throw new Error("The selected school could not be found.");
+        }
+
+        if (!mounted) return;
+
+        setSchool(matchedSchool);
+
+        // Fetch programmes belonging to the selected school.
+        const { data: programmesData, error: programmesError } =
+          await supabase
+            .from("programmes")
+            .select("id, name, school_id")
+            .eq("school_id", matchedSchool.id)
+            .order("name");
+
+        if (programmesError) throw programmesError;
+
+        if (mounted) {
+          setPrograms(programmesData || []);
+        }
+      } catch (err) {
+        console.error("Programme loading error:", err);
+
+        if (mounted) {
+          setError(err.message || "Could not load programmes.");
+        }
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchPrograms();
+
+    return () => {
+      mounted = false;
+    };
+  }, [selectedSchool]);
+
+  // Keep the selected resource when moving to Courses.
+  const getProgramLink = (programId) => {
+    const params = new URLSearchParams();
+
+    params.set("programme", programId);
+
+    if (selectedResource) {
+      params.set("resource", selectedResource);
     }
 
-    return `${programLink}?resource=${selectedResource}`;
+    return `/courses?${params.toString()}`;
   };
 
   return (
@@ -70,16 +131,17 @@ function Programs() {
 
         .programs-header {
           text-align: center;
-          background: #10234f;
+          background: #172d55;
           padding: 40px 25px;
           border-radius: 20px;
           margin: 0 auto 50px;
           max-width: 1000px;
+          border-bottom: 5px solid #36ad70;
         }
 
         .programs-eyebrow {
           display: inline-block;
-          color: #10234f;
+          color: #172d55;
           background: #ffffff;
           padding: 9px 18px;
           border-radius: 30px;
@@ -126,14 +188,14 @@ function Programs() {
           min-height: 240px;
           border-radius: 20px;
           border: 1px solid #e2e8f0;
-          box-shadow: 0 8px 25px rgba(16, 35, 79, 0.07);
+          box-shadow: 0 8px 25px rgba(23, 45, 85, 0.07);
           transition: 0.3s ease;
         }
 
         .program-card:hover {
           transform: translateY(-10px);
-          box-shadow: 0 20px 40px rgba(16, 35, 79, 0.15);
-          border-color: #2563eb;
+          box-shadow: 0 20px 40px rgba(23, 45, 85, 0.15);
+          border-color: #36ad70;
         }
 
         .program-number {
@@ -158,7 +220,7 @@ function Programs() {
         }
 
         .program-card h2 {
-          color: #10234f;
+          color: #172d55;
           font-size: 20px;
           margin-bottom: 12px;
         }
@@ -172,19 +234,8 @@ function Programs() {
         .program-arrow {
           display: inline-block;
           margin-top: 22px;
-          color: #16a34a;
+          color: #36ad70;
           font-weight: bold;
-        }
-
-        .program-unavailable {
-          display: inline-block;
-          margin-top: 22px;
-          padding: 8px 14px;
-          background: #f1f5f9;
-          color: #64748b;
-          border-radius: 20px;
-          font-size: 12px;
-          font-weight: 700;
         }
 
         .no-programs {
@@ -194,11 +245,11 @@ function Programs() {
           border-radius: 18px;
           max-width: 700px;
           margin: auto;
-          box-shadow: 0 8px 25px rgba(16, 35, 79, 0.05);
+          box-shadow: 0 8px 25px rgba(23, 45, 85, 0.05);
         }
 
         .no-programs h2 {
-          color: #10234f;
+          color: #172d55;
           margin-bottom: 12px;
         }
 
@@ -210,9 +261,13 @@ function Programs() {
         .back-schools {
           display: inline-block;
           margin-bottom: 25px;
-          color: #2563eb;
+          color: #172d55;
           text-decoration: none;
           font-weight: bold;
+        }
+
+        .back-schools:hover {
+          color: #36ad70;
         }
 
         @media (max-width: 600px) {
@@ -220,8 +275,21 @@ function Programs() {
             padding: 35px 5%;
           }
 
+          .programs-header {
+            padding: 30px 18px;
+          }
+
           .programs-header h1 {
             font-size: 25px;
+          }
+
+          .programs-header p {
+            font-size: 14px;
+          }
+
+          .programs-content {
+            grid-template-columns: 1fr;
+            gap: 18px;
           }
         }
       `}</style>
@@ -230,14 +298,21 @@ function Programs() {
         ← Back to Schools
       </Link>
 
-      {currentSchool && (
+      {loading ? (
+        <StudyVaultLoader />
+      ) : error ? (
+        <div className="no-programs">
+          <h2>Unable to Load Programmes</h2>
+          <p>{error}</p>
+        </div>
+      ) : school ? (
         <>
           <div className="programs-header">
             <span className="programs-eyebrow">
               STUDYVAULT CBU
             </span>
 
-            <h1>{currentSchool.title}</h1>
+            <h1>{school.name}</h1>
 
             <p>
               Explore the Bachelor's degree programmes offered by
@@ -246,7 +321,7 @@ function Programs() {
             </p>
           </div>
 
-          {currentSchool.programs.length === 0 ? (
+          {programs.length === 0 ? (
             <div className="no-programs">
               <h2>No Programmes Yet</h2>
 
@@ -257,51 +332,38 @@ function Programs() {
             </div>
           ) : (
             <div className="programs-content">
-              {currentSchool.programs.map((program) => {
-                const card = (
+              {programs.map((program, index) => (
+                <Link
+                  to={getProgramLink(program.id)}
+                  className="program-link"
+                  key={program.id}
+                >
                   <div className="program-card">
                     <span className="program-number">
-                      {program.number}
+                      {String(index + 1).padStart(2, "0")}
                     </span>
 
                     <div className="program-icon">
-                      {program.icon}
+                      {getProgramIcon(program.name)}
                     </div>
 
                     <h2>{program.name}</h2>
 
-                    <p>{program.degree}</p>
+                    <p>
+                      Explore the courses and study materials
+                      available in this programme.
+                    </p>
 
-                    {program.link ? (
-                      <span className="program-arrow">
-                        Explore Courses →
-                      </span>
-                    ) : (
-                      <span className="program-unavailable">
-                        No Courses Yet
-                      </span>
-                    )}
+                    <span className="program-arrow">
+                      Explore Courses →
+                    </span>
                   </div>
-                );
-
-                return program.link ? (
-                  <Link
-                    to={getProgramLink(program.link)}
-                    className="program-link"
-                    key={program.number}
-                  >
-                    {card}
-                  </Link>
-                ) : (
-                  <div key={program.number}>
-                    {card}
-                  </div>
-                );
-              })}
+                </Link>
+              ))}
             </div>
           )}
         </>
-      )}
+      ) : null}
     </div>
   );
 }

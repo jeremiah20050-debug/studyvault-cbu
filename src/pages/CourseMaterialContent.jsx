@@ -1,42 +1,60 @@
 import { useEffect, useState } from "react";
-import { Link, useParams, useLocation } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
+import StudyVaultLoader from "../components/StudyVaultLoader";
+import "./CourseMaterialContent.css";
 
 function CourseMaterialContent() {
   const { courseCode, type, intake } = useParams();
-  const location = useLocation();
-
-  const resolvedCourseCode =
-    courseCode || location.pathname.split("/")[2];
 
   const [materials, setMaterials] = useState([]);
   const [intakes, setIntakes] = useState([]);
+  const [selectedIntakeName, setSelectedIntakeName] = useState("");
+  const [viewerUrl, setViewerUrl] = useState("");
+  const [viewerTitle, setViewerTitle] = useState("");
+  const [viewerType, setViewerType] = useState("");
+  const [viewerLoading, setViewerLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-
-  const titles = {
-    notes: "Lecture Notes",
-    videos: "Videos",
-    tests: "Tests",
-    exams: "Exam Past Papers",
-    other: "Other Materials",
-  };
-
-  const title = titles[type] || "Study Materials";
-
-  const safeCourseCode = resolvedCourseCode
-    ? resolvedCourseCode.toUpperCase()
-    : "COURSE";
 
   const categoryMap = {
     notes: "lecture_notes",
     videos: "videos",
+    other: "other_materials",
     tests: "tests",
-    exams: "past_papers",
+    past: "past_papers",
+    exams: "exam_papers",
   };
+
+  const titles = {
+    notes: "Lecture Notes",
+    videos: "Videos",
+    other: "Other Materials",
+    tests: "Tests",
+    past: "Past Papers",
+    exams: "Exam Papers",
+  };
+
+  const descriptions = {
+    notes: "Lecture notes and learning materials for this course.",
+    videos: "Video lessons and learning content for this course.",
+    other: "Additional learning materials and resources.",
+    tests: "Practice tests and assessment materials.",
+    past: "Previous papers for revision and practice.",
+    exams: "Previous examination papers for this course.",
+  };
+
+  const title = titles[type] || "Study Materials";
+
+  const safeCourseCode = courseCode
+    ? courseCode.toUpperCase()
+    : "COURSE";
+
+  const requiresIntake = type === "tests" || type === "exams";
 
   const formatSize = (bytes) => {
     if (!bytes) return "Size unavailable";
+
     return bytes < 1024 * 1024
       ? `${(bytes / 1024).toFixed(0)} KB`
       : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
@@ -50,16 +68,19 @@ function CourseMaterialContent() {
       setError("");
       setMaterials([]);
       setIntakes([]);
+      setSelectedIntakeName("");
 
       try {
-        if (!categoryMap[type]) {
-          throw new Error("This material category is not available yet.");
+        const category = categoryMap[type];
+
+        if (!category) {
+          throw new Error("This material category is not available.");
         }
 
         const { data: course, error: courseError } = await supabase
           .from("courses")
           .select("id, course_code")
-          .ilike("course_code", resolvedCourseCode?.trim())
+          .ilike("course_code", courseCode?.trim())
           .maybeSingle();
 
         if (courseError) throw courseError;
@@ -68,9 +89,8 @@ function CourseMaterialContent() {
           throw new Error("Course not found.");
         }
 
-        const category = categoryMap[type];
-
-        if ((type === "tests" || type === "exams") && !intake) {
+        // Tests and Exam Papers are grouped by intake.
+        if (requiresIntake && !intake) {
           const { data: materialRows, error: materialError } =
             await supabase
               .from("materials")
@@ -100,7 +120,9 @@ function CourseMaterialContent() {
 
             if (intakeError) throw intakeError;
 
-            if (mounted) setIntakes(intakeRows || []);
+            if (mounted) {
+              setIntakes(intakeRows || []);
+            }
           }
 
           return;
@@ -108,21 +130,26 @@ function CourseMaterialContent() {
 
         let selectedIntakeId = null;
 
-        if (intake) {
+        // The intake URL parameter is the intake ID.
+        if (requiresIntake && intake) {
           const { data: intakeData, error: intakeError } =
             await supabase
               .from("intakes")
-              .select("id")
-              .eq("name", intake)
+              .select("id, name")
+              .eq("id", intake)
               .maybeSingle();
 
           if (intakeError) throw intakeError;
 
           if (!intakeData) {
-            throw new Error("Academic year not found.");
+            throw new Error("Academic intake not found.");
           }
 
           selectedIntakeId = intakeData.id;
+
+          if (mounted) {
+            setSelectedIntakeName(intakeData.name);
+          }
         }
 
         let query = supabase
@@ -142,7 +169,7 @@ function CourseMaterialContent() {
           .eq("category", category)
           .eq("is_published", true);
 
-        if (selectedIntakeId) {
+        if (requiresIntake) {
           query = query.eq("intake_id", selectedIntakeId);
         } else {
           query = query.is("intake_id", null);
@@ -163,7 +190,9 @@ function CourseMaterialContent() {
           setError(err.message || "Unable to load study materials.");
         }
       } finally {
-        if (mounted) setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     };
 
@@ -172,68 +201,79 @@ function CourseMaterialContent() {
     return () => {
       mounted = false;
     };
-  }, [resolvedCourseCode, type, intake]);
+  }, [courseCode, type, intake]);
 
+  // Open material inside StudyVault CBU.
   const openMaterial = async (material) => {
+    setViewerLoading(true);
+    setViewerTitle(material.title);
+    setViewerUrl("");
+    setViewerType(material.file_type);
+
     const { data, error } = await supabase.storage
       .from("study-materials")
       .createSignedUrl(material.file_path, 300);
 
     if (error || !data?.signedUrl) {
       alert("Unable to open this document. Please try again.");
+      setViewerLoading(false);
       return;
     }
 
-    window.open(data.signedUrl, "_blank", "noopener,noreferrer");
+    setViewerUrl(data.signedUrl);
+    setViewerLoading(false);
+  };
+
+  // Close the material viewer.
+  const closeViewer = () => {
+    setViewerUrl("");
+    setViewerTitle("");
+    setViewerType("");
+    setViewerLoading(false);
   };
 
   return (
     <div className="materials-page">
-
       <div className="materials-header">
         <p>STUDYVAULT CBU</p>
 
-        <h1>{safeCourseCode} — {title}</h1>
+        <h1>
+          {safeCourseCode} — {title}
+        </h1>
 
         <span>
-          {title === "Videos"
-            ? "Video lessons and learning content for this course."
-            : title === "Lecture Notes"
-            ? "Lecture notes and learning materials for this course."
-            : title === "Tests"
-            ? "Practice tests and assessment materials for this course."
-            : title === "Exam Past Papers"
-            ? "Previous examination papers for this course."
-            : "Additional learning materials and resources for this course."}
+          {descriptions[type]}
+          {selectedIntakeName
+            ? ` Academic Intake: ${selectedIntakeName}.`
+            : ""}
         </span>
       </div>
 
       <div className="materials-content">
-
         {loading ? (
-          <div className="material-option">
-            <p>Loading materials...</p>
-          </div>
+          <StudyVaultLoader />
         ) : error ? (
           <div className="material-option">
             <h2>Unable to Load Materials</h2>
             <p>{error}</p>
           </div>
-        ) : (type === "tests" || type === "exams") && !intake ? (
+        ) : requiresIntake && !intake ? (
           <>
-            <h2>Select Academic Year</h2>
+            <h2>Select Academic Intake</h2>
 
             {intakes.length === 0 ? (
               <div className="material-option">
-                <h2>No Uploads</h2>
-                <p>No {title.toLowerCase()} have been uploaded yet.</p>
+                <h2>No Uploads Yet</h2>
+                <p>
+                  No {title.toLowerCase()} have been uploaded for this course yet.
+                </p>
               </div>
             ) : (
               <div className="intake-options">
                 {intakes.map((item) => (
                   <Link
                     key={item.id}
-                    to={`/materials/${resolvedCourseCode}/${type}/${item.name}`}
+                    to={`/materials/${courseCode}/${type}/${item.id}`}
                     className="intake-card"
                   >
                     <h3>{item.name}</h3>
@@ -244,18 +284,18 @@ function CourseMaterialContent() {
           </>
         ) : materials.length === 0 ? (
           <div className="material-option">
-            <h2>No Uploads</h2>
+            <h2>No Materials Available Yet</h2>
+
             <p>
               There are currently no {title.toLowerCase()} uploaded
-              for {safeCourseCode}{intake ? ` (${intake})` : ""}.
+              for {safeCourseCode}
+              {selectedIntakeName ? ` (${selectedIntakeName})` : ""}.
             </p>
           </div>
         ) : (
           <div className="uploaded-materials">
-
             {materials.map((material) => (
               <div className="document-row" key={material.id}>
-
                 <div className="document-icon">
                   {material.file_type === "video/mp4" ? "VIDEO" : "PDF"}
                 </div>
@@ -280,14 +320,52 @@ function CourseMaterialContent() {
                 >
                   View
                 </button>
-
               </div>
             ))}
-
           </div>
         )}
-
       </div>
+
+      {/* IN-PAGE MATERIAL VIEWER */}
+      {(viewerUrl || viewerLoading) && (
+        <div className="material-viewer-overlay">
+          <div className="material-viewer">
+            <div className="material-viewer-header">
+              <h3>{viewerTitle}</h3>
+
+              <button
+                type="button"
+                onClick={closeViewer}
+                aria-label="Close material"
+              >
+                ✕
+              </button>
+            </div>
+
+            {viewerLoading ? (
+              <div className="material-viewer-loading">
+                <StudyVaultLoader />
+              </div>
+            ) : viewerType === "video/mp4" ? (
+              <video
+                className="material-viewer-frame"
+                src={viewerUrl}
+                controls
+                controlsList="nodownload"
+                onContextMenu={(event) => event.preventDefault()}
+              >
+                Your browser does not support video playback.
+              </video>
+            ) : (
+              <iframe
+                src={`${viewerUrl}#toolbar=0&navpanes=0`}
+                title={viewerTitle}
+                className="material-viewer-frame"
+              />
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

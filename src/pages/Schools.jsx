@@ -1,34 +1,67 @@
-import React from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { supabase } from "../supabaseClient";
+import StudyVaultLoader from "../components/StudyVaultLoader";
 import "./Schools.css";
 
 function Schools() {
-  const schools = [
-    {
-      name: "School of Information and Communication Technology",
-      shortName: "SICT",
+  const [schools, setSchools] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  // Default icons and descriptions for the existing schools.
+  const schoolDetails = {
+    sict: {
+      icon: "💻",
       description:
         "Explore Information Systems, Computer Science and Computer Engineering programmes.",
-      icon: "💻",
-      path: "/programs?school=sict",
     },
-    {
-      name: "School of Engineering",
-      shortName: "SOE",
+    soe: {
+      icon: "⚙️",
       description:
         "Explore engineering degree programmes and their learning materials.",
-      icon: "⚙️",
-      path: "/programs?school=engineering",
     },
-    {
-      name: "School of Business Studies",
-      shortName: "SBS",
+    engineering: {
+      icon: "⚙️",
+      description:
+        "Explore engineering degree programmes and their learning materials.",
+    },
+    sbs: {
+      icon: "📊",
       description:
         "Explore business, finance, accounting, management and economics programmes.",
-      icon: "📊",
-      path: "/programs?school=business",
     },
-  ];
+    business: {
+      icon: "📊",
+      description:
+        "Explore business, finance, accounting, management and economics programmes.",
+    },
+  };
+
+  useEffect(() => {
+    loadSchools();
+  }, []);
+
+  const loadSchools = async () => {
+    setLoading(true);
+    setError("");
+
+    try {
+      const { data, error } = await supabase
+        .from("schools")
+        .select("id, name, code")
+        .order("name", { ascending: true });
+
+      if (error) throw error;
+
+      setSchools(data || []);
+    } catch (err) {
+      console.error("Error loading schools:", err);
+      setError("Unable to load schools. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <div className="schools-page">
@@ -42,25 +75,52 @@ function Schools() {
         </p>
       </div>
 
-      <div className="schools-grid">
-        {schools.map((school) => (
-          <Link
-            to={school.path}
-            className="school-card"
-            key={school.shortName}
-          >
-            <div className="school-icon">{school.icon}</div>
+      {loading ? (
+        <StudyVaultLoader />
+      ) : error ? (
+        <div className="schools-message">
+          <p>{error}</p>
 
-            <span className="school-short-name">
-              {school.shortName}
-            </span>
+          <button onClick={loadSchools}>
+            Try Again
+          </button>
+        </div>
+      ) : schools.length === 0 ? (
+        <div className="schools-message">
+          <h2>No Schools Available</h2>
+          <p>Schools will appear here when they are added by the administrator.</p>
+        </div>
+      ) : (
+        <div className="schools-grid">
+          {schools.map((school) => {
+            const code = (school.code || "").toLowerCase();
 
-            <h2>{school.name}</h2>
+            const details = schoolDetails[code] || {
+              icon: "🎓",
+              description:
+                "Explore programmes, courses and study materials available in this school.",
+            };
 
-            <p>{school.description}</p>
-          </Link>
-        ))}
-      </div>
+            return (
+              <Link
+                to={`/programs?school=${encodeURIComponent(school.code)}`}
+                className="school-card"
+                key={school.id}
+              >
+                <div className="school-icon">{details.icon}</div>
+
+                <span className="school-short-name">
+                  {school.code}
+                </span>
+
+                <h2>{school.name}</h2>
+
+                <p>{details.description}</p>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

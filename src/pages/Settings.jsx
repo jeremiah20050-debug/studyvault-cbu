@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
+import StudyVaultLoader from "../components/StudyVaultLoader.jsx";
 import "./Settings.css";
 
 function Settings() {
@@ -21,6 +22,8 @@ function Settings() {
   const [confirmPassword, setConfirmPassword] = useState("");
 
   const [loading, setLoading] = useState(false);
+  const [accountLoading, setAccountLoading] = useState(true);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -34,6 +37,7 @@ function Settings() {
 
   const loadAccount = async () => {
     setError("");
+    setAccountLoading(true);
 
     try {
       const {
@@ -119,6 +123,9 @@ function Settings() {
     } catch (err) {
       console.error("LOAD SETTINGS ERROR:", err);
       setError("Could not load your account details.");
+
+    } finally {
+      setAccountLoading(false);
     }
   };
 
@@ -463,13 +470,19 @@ function Settings() {
   };
 
   // =====================================
-  // LOADING
+  // ACCOUNT LOADING
   // =====================================
+
+  if (accountLoading) {
+    return <StudyVaultLoader />;
+  }
 
   if (!user) {
     return (
       <div className="settings-page">
-        {error || "Loading settings..."}
+        <div className="settings-error-message">
+          {error || "Unable to load account information."}
+        </div>
       </div>
     );
   }
@@ -538,8 +551,6 @@ function Settings() {
                 )}
 
               </div>
-
-              {/* ONLY FULL NAME AND PHONE ARE EDITABLE */}
 
               <div className="settings-field-actions">
 

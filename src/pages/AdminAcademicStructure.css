@@ -1,0 +1,405 @@
+/* =================================
+   ACADEMIC STRUCTURE PAGE
+================================= */
+
+.academic-page {
+  padding: 25px;
+  width: 100%;
+  box-sizing: border-box;
+  color: #172d55;
+}
+
+/* HEADER */
+
+.academic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.academic-header h1 {
+  font-size: 26px;
+  margin: 0 0 7px;
+  font-weight: 700;
+}
+
+.academic-header p {
+  color: #777;
+  margin: 0;
+  font-size: 14px;
+}
+
+.academic-refresh-btn {
+  background: #172d55;
+  color: white;
+  border: none;
+  padding: 11px 20px;
+  border-radius: 7px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.academic-refresh-btn:hover {
+  background: #244477;
+}
+
+/* SUMMARY CARDS */
+
+.academic-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.academic-summary-card {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  border: 1px solid #e8edf3;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.academic-summary-card h3 {
+  color: #36ad70;
+  font-size: 27px;
+  margin: 0 0 8px;
+}
+
+.academic-summary-card p {
+  color: #777;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* TABS */
+
+.academic-tabs {
+  display: flex;
+  gap: 10px;
+  border-bottom: 1px solid #e5eaf0;
+  margin-bottom: 20px;
+}
+
+.academic-tabs button {
+  padding: 13px 23px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: #777;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.academic-tabs button.active {
+  color: #172d55;
+  border-bottom-color: #36ad70;
+}
+
+.academic-tabs button:hover {
+  color: #36ad70;
+}
+
+/* CONTENT */
+
+.academic-content {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  border: 1px solid #e8edf3;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+  margin-bottom: 25px;
+}
+
+.academic-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.academic-section-header h2 {
+  margin: 0;
+  font-size: 19px;
+}
+
+.academic-section-header input {
+  width: 280px;
+  max-width: 100%;
+  padding: 11px 13px;
+  border: 1px solid #dce2e9;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+}
+
+.academic-section-header input:focus {
+  border-color: #36ad70;
+}
+
+/* TABLE */
+
+.academic-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.academic-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.academic-table th {
+  background: #f5f7fa;
+  color: #172d55;
+  padding: 14px;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.academic-table td {
+  padding: 15px 14px;
+  border-bottom: 1px solid #edf0f4;
+  font-size: 13px;
+  color: #555;
+}
+
+.academic-table tbody tr:hover {
+  background: #fafcfe;
+}
+
+/* EDIT BUTTON */
+
+.academic-edit-btn {
+  background: #eaf5ef;
+  color: #26945b;
+  border: none;
+  padding: 8px 15px;
+  border-radius: 5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.academic-edit-btn:hover {
+  background: #d6eddf;
+}
+
+/* FORM SECTION */
+
+.academic-form-section {
+  background: white;
+  padding: 25px;
+  border-radius: 10px;
+  border: 1px solid #e8edf3;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.academic-form-section h2 {
+  font-size: 19px;
+  margin: 0 0 22px;
+}
+
+.academic-form-section form {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.academic-form-section label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #172d55;
+  margin-top: 5px;
+}
+
+.academic-form-section input,
+.academic-form-section select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 13px;
+  border: 1px solid #dce2e9;
+  border-radius: 7px;
+  outline: none;
+  font-size: 14px;
+  background: white;
+}
+
+.academic-form-section input:focus,
+.academic-form-section select:focus {
+  border-color: #36ad70;
+}
+
+/* FORM BUTTONS */
+
+.academic-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.academic-save-btn {
+  background: #36ad70;
+  color: white;
+  border: none;
+  padding: 12px 23px;
+  border-radius: 7px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.academic-save-btn:hover {
+  background: #29965e;
+}
+
+.academic-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.academic-cancel-btn {
+  background: #edf0f4;
+  color: #555;
+  border: none;
+  padding: 12px 23px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+/* MESSAGES */
+
+.academic-message {
+  padding: 25px;
+  text-align: center;
+  color: #777;
+  font-size: 14px;
+}
+
+.academic-error {
+  padding: 20px;
+  background: #fff1f1;
+  color: #c0392b;
+  border-radius: 7px;
+  font-size: 14px;
+}
+
+.academic-error button {
+  background: #c0392b;
+  color: white;
+  border: none;
+  padding: 9px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+/* =================================
+   TABLET RESPONSIVENESS
+================================= */
+
+@media (max-width: 900px) {
+  .academic-page {
+    padding: 18px;
+  }
+
+  .academic-summary {
+    gap: 12px;
+  }
+
+  .academic-summary-card {
+    padding: 17px;
+  }
+
+  .academic-summary-card h3 {
+    font-size: 23px;
+  }
+}
+
+/* =================================
+   MOBILE RESPONSIVENESS
+================================= */
+
+@media (max-width: 600px) {
+  .academic-page {
+    padding: 13px;
+  }
+
+  .academic-header {
+    align-items: flex-start;
+  }
+
+  .academic-header h1 {
+    font-size: 21px;
+  }
+
+  .academic-header p {
+    font-size: 12px;
+  }
+
+  .academic-refresh-btn {
+    padding: 9px 13px;
+    font-size: 12px;
+  }
+
+  .academic-summary {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .academic-summary-card {
+    padding: 15px;
+  }
+
+  .academic-summary-card h3 {
+    font-size: 22px;
+  }
+
+  .academic-tabs {
+    gap: 0;
+    overflow-x: auto;
+  }
+
+  .academic-tabs button {
+    padding: 12px 15px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+
+  .academic-content {
+    padding: 15px;
+  }
+
+  .academic-section-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .academic-section-header h2 {
+    font-size: 17px;
+  }
+
+  .academic-section-header input {
+    width: 100%;
+  }
+
+  .academic-form-section {
+    padding: 17px;
+  }
+
+  .academic-form-section h2 {
+    font-size: 17px;
+  }
+
+  .academic-form-actions {
+    flex-direction: column;
+  }
+
+  .academic-form-actions button {
+    width: 100%;
+  }
+}
