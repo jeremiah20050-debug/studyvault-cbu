@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 
+
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [loggedInUser, setLoggedInUser] = useState(null);
@@ -14,10 +15,120 @@ function Navbar() {
   const [notificationLoading, setNotificationLoading] = useState(false);
   const [selectedConversation, setSelectedConversation] = useState(null);
 
-  const navigate = useNavigate();
+  // MESSAGE SELECTION STATES
+  const [selectedMessageIds, setSelectedMessageIds] = useState([]);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [deletingMessages, setDeletingMessages] = useState(false);
+
+  const longPressTimer = useRef(null);
+  const longPressTriggered = useRef(false);
   const notificationRef = useRef(null);
+  const navigate = useNavigate();
 
   const THREE_DAYS = 3 * 24 * 60 * 60 * 1000;
+
+  // SELECT OR DESELECT A MESSAGE
+  const toggleMessageSelection = (id) => {
+    setSelectedMessageIds((previous) => {
+      const updated = previous.includes(id)
+        ? previous.filter((messageId) => messageId !== id)
+        : [...previous, id];
+
+      setSelectionMode(updated.length > 0);
+      return updated;
+    });
+  };
+
+  // START LONG PRESS
+  const startMessageLongPress = (id) => {
+    longPressTriggered.current = false;
+
+    longPressTimer.current = setTimeout(() => {
+      longPressTriggered.current = true;
+      setSelectionMode(true);
+
+      setSelectedMessageIds((previous) =>
+        previous.includes(id) ? previous : [...previous, id]
+      );
+    }, 500);
+  };
+
+  // CANCEL LONG PRESS
+  const cancelMessageLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  // SELECT ALL MESSAGES
+  const selectAllConversationMessages = () => {
+    const messageIds =
+      selectedConversation?.messages?.map((message) => message.id) || [];
+
+    setSelectedMessageIds(messageIds);
+    setSelectionMode(messageIds.length > 0);
+  };
+
+  // CANCEL SELECTION
+  const cancelMessageSelection = () => {
+    setSelectedMessageIds([]);
+    setSelectionMode(false);
+    cancelMessageLongPress();
+  };
+
+  // DELETE SELECTED MESSAGES
+  const deleteSelectedMessages = async () => {
+    if (!selectedMessageIds.length || !selectedConversation) return;
+
+    try {
+      setDeletingMessages(true);
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError) throw userError;
+      if (!user) throw new Error("Please log in again.");
+
+      const idsToDelete = [...selectedMessageIds];
+
+      const { error } = await supabase
+        .from("notifications")
+        .delete()
+        .in("id", idsToDelete)
+        .eq("user_id", user.id);
+
+      if (error) throw error;
+
+      setNotifications((previous) =>
+        previous.filter((message) => !idsToDelete.includes(message.id))
+      );
+
+      setSelectedConversation((previous) => {
+        if (!previous) return null;
+
+        const remainingMessages = previous.messages.filter(
+          (message) => !idsToDelete.includes(message.id)
+        );
+
+        if (remainingMessages.length === 0) return null;
+
+        return {
+          ...previous,
+          messages: remainingMessages,
+        };
+      });
+
+      cancelMessageSelection();
+    } catch (error) {
+      console.error("Delete messages error:", error);
+      alert(error.message || "Failed to delete selected messages.");
+    } finally {
+      setDeletingMessages(false);
+    }
+  };
 
   // NOTIFICATION CONVERSATION CATEGORIES
   const conversations = [
@@ -47,7 +158,7 @@ function Navbar() {
     },
   ];
 
-  // DETERMINE WHICH CONVERSATION A MESSAGE BELONGS TO
+  // DETERMINE CONVERSATION CATEGORY
   const getConversationId = (notification) => {
     const title = (notification.title || "").toLowerCase();
     const category = (notification.category || "").toLowerCase();
@@ -69,8 +180,8 @@ function Navbar() {
     return "account";
   };
 
-  // GROUP NOTIFICATIONS INTO CONVERSATIONS
-    const groupedConversations = conversations
+  // GROUP NOTIFICATIONS
+  const groupedConversations = conversations
     .map((conversation) => {
       const messages = notifications
         .filter(
@@ -103,18 +214,18 @@ function Navbar() {
     (notification) => !notification.is_read
   ).length;
 
-  // LOAD LOGGED-IN USER
+  // LOAD LOGGED-IN USER FROM EXISTING SESSION
   const loadUser = () => {
-    const sessionUser = JSON.parse(
-      sessionStorage.getItem("studyvaultLoggedIn") || "null"
-    );
+    try {
+      const sessionUser = JSON.parse(
+        sessionStorage.getItem("studyvaultLoggedIn") || "null"
+      );
 
-    if (!sessionUser) {
+      setLoggedInUser(sessionUser);
+    } catch (error) {
+      console.error("LOAD USER ERROR:", error);
       setLoggedInUser(null);
-      return;
     }
-
-    setLoggedInUser(sessionUser);
   };
 
   // LOAD STUDENT NOTIFICATIONS
@@ -149,7 +260,7 @@ function Navbar() {
     }
   };
 
-  // MARK ONE NOTIFICATION AS READ
+  // MARK NOTIFICATION AS READ
   const markNotificationRead = async (notificationId) => {
     try {
       const { error } = await supabase
@@ -212,6 +323,7 @@ function Navbar() {
   const handleBackToNotifications = () => {
     setSelectedNotification(null);
     setSelectedConversation(null);
+    cancelMessageSelection();
   };
 
   // CLOSE NOTIFICATION WINDOW
@@ -219,6 +331,7 @@ function Navbar() {
     setNotificationOpen(false);
     setSelectedNotification(null);
     setSelectedConversation(null);
+    cancelMessageSelection();
   };
 
   // CLOSE WHEN CLICKING OUTSIDE
@@ -263,21 +376,16 @@ function Navbar() {
 
     loadNotifications();
 
-    const interval = setInterval(
-      () => loadNotifications(),
-      30000
-    );
+    const interval = setInterval(loadNotifications, 30000);
 
     return () => clearInterval(interval);
   }, [Boolean(loggedInUser)]);
 
-  // PREVENT PAGE SCROLL WHEN DRAWER OR NOTIFICATION WINDOW IS OPEN
+  // PREVENT PAGE SCROLL WHEN DRAWER OR NOTIFICATIONS ARE OPEN
   useEffect(() => {
     const shouldLockScroll = menuOpen || notificationOpen;
 
-    document.body.style.overflow = shouldLockScroll
-      ? "hidden"
-      : "";
+    document.body.style.overflow = shouldLockScroll ? "hidden" : "";
 
     const handleEscape = (event) => {
       if (event.key === "Escape") {
@@ -310,12 +418,11 @@ function Navbar() {
       if (error) {
         console.error("START TRIAL ERROR:", error);
 
-        const message =
+        alert(
           error.context?.message ||
           error.message ||
-          "Could not start your free trial.";
-
-        alert(message);
+          "Could not start your free trial."
+        );
         return;
       }
 
@@ -351,18 +458,70 @@ function Navbar() {
   };
 
   // LOGOUT
-  const handleLogout = () => {
-    sessionStorage.removeItem("studyvaultLoggedIn");
-    sessionStorage.removeItem("studyvaultLoginTime");
+  const handleLogout = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
 
-    setNotifications([]);
-    setSelectedNotification(null);
-    setSelectedConversation(null);
-    setNotificationOpen(false);
-    setMenuOpen(false);
+      if (error) {
+        console.error("SUPABASE LOGOUT ERROR:", error);
+        alert("Unable to log out. Please try again.");
+        return;
+      }
 
-    navigate("/");
-    window.location.reload();
+      sessionStorage.removeItem("studyvaultLoggedIn");
+      sessionStorage.removeItem("studyvaultLoginTime");
+
+      setNotifications([]);
+      setSelectedNotification(null);
+      setSelectedConversation(null);
+      setNotificationOpen(false);
+      setMenuOpen(false);
+      setLoggedInUser(null);
+
+      navigate("/", { replace: true });
+      window.location.reload();
+    } catch (error) {
+      console.error("LOGOUT ERROR:", error);
+      alert("Something went wrong while logging out.");
+    }
+  };
+
+  // OPEN REGISTERED STUDENT'S COURSES
+  const openMyCourses = async () => {
+    // Logged-out visitors go to Schools
+    if (!loggedInUser) {
+      navigate("/schools");
+      return;
+    }
+
+    try {
+      const programmeName = loggedInUser.programme;
+
+      if (!programmeName) {
+        console.error("Programme missing from student session.");
+        navigate("/schools");
+        return;
+      }
+
+      const { data: programme, error } = await supabase
+        .from("programmes")
+        .select("id")
+        .ilike("name", programmeName.trim())
+        .maybeSingle();
+
+      if (error) throw error;
+
+      if (!programme) {
+        alert("Your registered programme could not be found.");
+        return;
+      }
+
+      setMenuOpen(false);
+      navigate(`/courses?programme=${programme.id}`);
+    } catch (error) {
+      console.error("OPEN COURSES ERROR:", error);
+      alert(error.message || "Unable to open your courses.");
+    }
   };
 
   // CHECK TRIAL STATUS
@@ -413,13 +572,8 @@ function Navbar() {
       first.getMonth() === second.getMonth() &&
       first.getFullYear() === second.getFullYear();
 
-    if (sameDay(notificationDate, today)) {
-      return "Today";
-    }
-
-    if (sameDay(notificationDate, yesterday)) {
-      return "Yesterday";
-    }
+    if (sameDay(notificationDate, today)) return "Today";
+    if (sameDay(notificationDate, yesterday)) return "Yesterday";
 
     return notificationDate.toLocaleDateString("en-ZM", {
       day: "numeric",
@@ -428,14 +582,12 @@ function Navbar() {
     });
   };
 
-  // GROUP CONVERSATION MESSAGES BY DATE
+  // GROUP MESSAGES BY DATE
   const groupMessagesByDate = (messages) => {
     return messages.reduce((groups, notification) => {
       const heading = getDateHeading(notification.created_at);
 
-      if (!groups[heading]) {
-        groups[heading] = [];
-      }
+      if (!groups[heading]) groups[heading] = [];
 
       groups[heading].push(notification);
 
@@ -446,9 +598,6 @@ function Navbar() {
   return (
     <>
       <style>{`
-
-        /* TOP BAR */
-
         .top-bar {
           display: flex;
           align-items: center;
@@ -474,8 +623,6 @@ function Navbar() {
           gap: 15px;
         }
 
-        /* HAMBURGER */
-
         .drawer-hamburger {
           width: 55px;
           height: 50px;
@@ -490,15 +637,11 @@ function Navbar() {
           justify-content: center;
           position: relative;
           z-index: 10003;
-          transition: none;
         }
 
         .drawer-hamburger:hover {
           background: rgba(255,255,255,0.08);
-          transform: none;
         }
-
-        /* MAIN NAVIGATION */
 
         .navbar {
           position: relative;
@@ -515,8 +658,6 @@ function Navbar() {
           align-items: center;
           gap: 25px;
         }
-
-        /* NOTIFICATION BELL */
 
         .notification-wrapper {
           position: relative;
@@ -555,23 +696,27 @@ function Navbar() {
           box-sizing: border-box;
         }
 
-        /* NOTIFICATION WINDOW */
-
         .notification-dropdown {
           position: absolute;
           top: 55px;
           right: 0;
           width: 420px;
           max-width: calc(100vw - 24px);
+          max-height: calc(100vh - 110px);
           background: white;
           color: #172d55;
           border-radius: 16px;
-          box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+          box-shadow: 0 12px 40px rgba(0,0,0,0.18);
           z-index: 10005;
           overflow: hidden;
         }
 
-        /* CONVERSATION HEADER */
+        .conversation-avatar img {
+          width: 100%;
+          height: 100%;
+          object-fit: contain;
+          border-radius: 50%;
+        }
 
         .notification-header {
           padding: 22px 20px;
@@ -608,29 +753,14 @@ function Navbar() {
           font-size: 11px;
         }
 
-        /* DATE GROUP */
-
-        .notification-date-heading {
-          background: #f1f5f9;
-          padding: 10px 15px;
-          font-size: 12px;
-          font-weight: bold;
-          color: #64748b;
-          border-bottom: 1px solid #e2e8f0;
-        }
-
-        /* NOTIFICATION LIST */
-
         .notification-list {
-            max-height: min(460px, 65vh);
-            overflow-y: auto;
-            overflow-x: hidden;
-            padding-bottom: 20px;
-            -webkit-overflow-scrolling: touch;
-            overscroll-behavior: contain;
-          }
-
-        /* CONVERSATION ROW */
+          max-height: min(460px, 65vh);
+          overflow-y: auto;
+          overflow-x: hidden;
+          padding-bottom: 20px;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+        }
 
         .conversation-item {
           display: flex;
@@ -668,6 +798,7 @@ function Navbar() {
           font-size: 18px;
           font-weight: bold;
           color: #172d55;
+          overflow: hidden;
         }
 
         .conversation-content {
@@ -718,8 +849,6 @@ function Navbar() {
           font-size: 13px;
         }
 
-        /* SINGLE MESSAGE VIEW */
-
         .notification-detail {
           background: white;
           padding: 18px;
@@ -734,10 +863,10 @@ function Navbar() {
           border: none;
           background: transparent;
           color: #172d55;
-          font-size: 14px;
+          font-size: 26px;
           font-weight: bold;
           cursor: pointer;
-          padding: 5px 0 20px;
+          padding: 0 0 10px;
         }
 
         .notification-back:hover {
@@ -766,8 +895,6 @@ function Navbar() {
           white-space: pre-wrap;
         }
 
-        /* UNREAD DOT */
-
         .notification-unread-dot {
           width: 9px;
           height: 9px;
@@ -777,11 +904,14 @@ function Navbar() {
           margin-top: 5px;
         }
 
-        /* CHAT MESSAGE VIEW */
-
-        ..chat-message-list {
+        .chat-message-list {
           padding: 10px 14px 30px;
-          overflow: visible;
+          max-height: calc(100vh - 290px);
+          overflow-y: auto;
+          overflow-x: hidden;
+          -webkit-overflow-scrolling: touch;
+          overscroll-behavior: contain;
+          box-sizing: border-box;
         }
 
         .chat-date-separator {
@@ -798,21 +928,110 @@ function Navbar() {
           border-radius: 20px;
         }
 
-        .chat-message-row {
+        .conversation-selection-toolbar {
           display: flex;
-          justify-content: flex-start;
-          margin-bottom: 14px;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 8px;
+          padding: 12px 14px;
+          background: #f8fafc;
+          border-bottom: 1px solid #e2e8f0;
+        }
+
+        .selection-count {
+          font-size: 12px;
+          font-weight: 600;
+          color: #172d55;
+        }
+
+        .selection-actions {
+          display: flex;
+          align-items: center;
+          gap: 7px;
+        }
+
+        .selection-actions button {
+          border: none;
+          border-radius: 7px;
+          padding: 8px 11px;
+          font-size: 11px;
+          font-weight: 600;
           cursor: pointer;
         }
 
+        .select-all-button {
+          background: #e8f0ff;
+          color: #172d55;
+        }
+
+        .delete-selected-button {
+          background: #dc2626;
+          color: white;
+        }
+
+        .delete-selected-button:disabled {
+          opacity: 0.5;
+          cursor: not-allowed;
+        }
+
+        .cancel-selection-button {
+          background: #e2e8f0;
+          color: #334155;
+        }
+
+        .chat-message-row {
+          position: relative;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          margin-bottom: 14px;
+          cursor: pointer;
+          width: 100%;
+          box-sizing: border-box;
+          user-select: none;
+          -webkit-user-select: none;
+          touch-action: pan-y;
+        }
+
+        .message-select-circle {
+          width: 23px;
+          height: 23px;
+          min-width: 23px;
+          border: 2px solid #94a3b8;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          color: white;
+          font-size: 13px;
+          font-weight: bold;
+          box-sizing: border-box;
+          background: white;
+          cursor: pointer;
+        }
+
+        .message-select-circle.active {
+          background: #16a34a;
+          border-color: #16a34a;
+        }
+
+        .chat-message-row.selected .chat-message-bubble {
+          border: 2px solid #16a34a;
+          background: #f0fdf4;
+        }
+
         .chat-message-bubble {
-          background: #ffffff;
-          border: 1px solid #edf0f4;
-          border-radius: 4px 15px 15px 15px;
+          background: #f0f5ff;
+          border: 1px solid #dce7f7;
+          border-radius: 15px;
           padding: 13px 15px;
-          max-width: 85%;
-          min-width: 150px;
-          box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+          width: 100%;
+          max-width: 340px;
+          min-width: 0;
+          box-sizing: border-box;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.04);
           overflow-wrap: anywhere;
         }
 
@@ -844,21 +1063,18 @@ function Navbar() {
           font-size: 10px;
         }
 
-        /* DRAWER OVERLAY */
-
         .drawer-overlay {
           position: fixed;
           top: 0;
           left: 0;
           width: 100%;
           height: 100vh;
-          background: rgba(0, 0, 0, 0.45);
+          background: rgba(0,0,0,0.45);
           z-index: 10000;
           opacity: 0;
           visibility: hidden;
           pointer-events: none;
-          transition: opacity 0.4s ease,
-                      visibility 0.4s ease;
+          transition: opacity 0.4s ease, visibility 0.4s ease;
         }
 
         .drawer-overlay.open {
@@ -866,8 +1082,6 @@ function Navbar() {
           visibility: visible;
           pointer-events: auto;
         }
-
-        /* SIDE DRAWER */
 
         .side-drawer {
           position: fixed;
@@ -886,8 +1100,7 @@ function Navbar() {
           transform: translateX(-110%);
           visibility: hidden;
           pointer-events: none;
-          transition: transform 0.4s ease,
-                      visibility 0.4s ease;
+          transition: transform 0.4s ease, visibility 0.4s ease;
         }
 
         .side-drawer.open {
@@ -895,8 +1108,6 @@ function Navbar() {
           visibility: visible;
           pointer-events: auto;
         }
-
-        /* DRAWER HEADING */
 
         .drawer-heading {
           color: #10234f;
@@ -957,8 +1168,6 @@ function Navbar() {
           line-height: 1;
         }
 
-        /* TRIAL BUTTON */
-
         .trial-status {
           font-size: 12px;
           color: #16a34a;
@@ -986,8 +1195,6 @@ function Navbar() {
           font-weight: bold;
         }
 
-        /* RESPONSIVE */
-
         @media (max-width: 850px) {
           .navbar {
             flex-wrap: wrap;
@@ -1012,20 +1219,20 @@ function Navbar() {
             max-width: 85vw;
           }
 
-          
-           .notification-dropdown {
-              position: absolute;
-              top: 55px;
-              right: 0;
-              width: 420px;
-              max-width: calc(100vw - 24px);
-              max-height: calc(100vh - 80px);
-              background: white;
-              border-radius: 16px;
-              box-shadow: 0 10px 35px rgba(0, 0, 0, 0.18);
-              z-index: 10005;
-              overflow: hidden;
-            }
+          .notification-dropdown {
+            position: absolute;
+            top: 55px;
+            right: 0;
+            width: 420px;
+            max-width: calc(100vw - 24px);
+            max-height: calc(100vh - 80px);
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0,0,0,0.18);
+            z-index: 10005;
+            overflow: hidden;
+          }
+
           .notification-list {
             max-height: 65vh;
           }
@@ -1045,14 +1252,11 @@ function Navbar() {
             max-width: 190px;
           }
         }
-
       `}</style>
 
       {/* TOP BAR */}
-
       {loggedInUser ? (
         <div className="top-bar logged-in-topbar">
-
           <button
             className="drawer-hamburger"
             onClick={() => {
@@ -1070,12 +1274,7 @@ function Navbar() {
           </div>
 
           <div className="top-right">
-
-            <div
-              className="notification-wrapper"
-              ref={notificationRef}
-            >
-
+            <div className="notification-wrapper" ref={notificationRef}>
               <button
                 type="button"
                 className="notification-bell"
@@ -1086,6 +1285,7 @@ function Navbar() {
                     setNotificationOpen(true);
                     setSelectedNotification(null);
                     setSelectedConversation(null);
+                    cancelMessageSelection();
                     setMenuOpen(false);
                   }
                 }}
@@ -1103,33 +1303,29 @@ function Navbar() {
 
               {notificationOpen && (
                 <div className="notification-dropdown">
-
                   {/* CONVERSATION VIEW */}
-
                   {selectedConversation ? (
-
                     <div>
-
                       <div className="notification-header">
-
                         <button
                           type="button"
                           className="notification-back"
                           onClick={handleBackToNotifications}
+                          aria-label="Back to messages"
                         >
-                          Back to messages
+                          ←
                         </button>
-
                       </div>
 
                       <div className="notification-header">
-
                         <div className="conversation-avatar">
-                          {selectedConversation.icon}
+                          <img
+                            src="/studyvault-logo.png"
+                            alt="StudyVault CBU"
+                          />
                         </div>
 
                         <div className="notification-header-content">
-
                           <div className="notification-header-title">
                             {selectedConversation.name}
                           </div>
@@ -1137,33 +1333,119 @@ function Navbar() {
                           <div className="notification-header-subtitle">
                             {selectedConversation.description}
                           </div>
-
                         </div>
-
                       </div>
 
+                      {selectedConversation.messages.length > 0 && (
+                        <div className="conversation-selection-toolbar">
+                          <span className="selection-count">
+                            {selectionMode
+                              ? `${selectedMessageIds.length} selected`
+                              : `${selectedConversation.messages.length} messages`}
+                          </span>
+
+                          <div className="selection-actions">
+                            <button
+                              type="button"
+                              className="select-all-button"
+                              onClick={() => {
+                                const allIds =
+                                  selectedConversation.messages.map(
+                                    (message) => message.id
+                                  );
+
+                                const allSelected = allIds.every((id) =>
+                                  selectedMessageIds.includes(id)
+                                );
+
+                                if (allSelected) {
+                                  cancelMessageSelection();
+                                } else {
+                                  selectAllConversationMessages();
+                                }
+                              }}
+                            >
+                              {selectedConversation.messages.every((message) =>
+                                selectedMessageIds.includes(message.id)
+                              )
+                                ? "Deselect All"
+                                : "Select All"}
+                            </button>
+
+                            {selectionMode && (
+                              <>
+                                <button
+                                  type="button"
+                                  className="delete-selected-button"
+                                  onClick={deleteSelectedMessages}
+                                  disabled={
+                                    selectedMessageIds.length === 0 ||
+                                    deletingMessages
+                                  }
+                                >
+                                  {deletingMessages
+                                    ? "Deleting..."
+                                    : `Delete (${selectedMessageIds.length})`}
+                                </button>
+
+                                <button
+                                  type="button"
+                                  className="cancel-selection-button"
+                                  onClick={cancelMessageSelection}
+                                >
+                                  Cancel
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                       <div className="chat-message-list">
-
                         {Object.entries(
-                          groupMessagesByDate(
-                            selectedConversation.messages
-                          )
+                          groupMessagesByDate(selectedConversation.messages)
                         ).map(([dateHeading, messages]) => (
-
                           <div key={dateHeading}>
-
                             <div className="chat-date-separator">
                               <span>{dateHeading}</span>
                             </div>
 
                             {messages.map((notification) => (
-
                               <div
                                 key={notification.id}
-                                className="chat-message-row"
-                                onClick={() =>
-                                  handleNotificationClick(notification)
+                                className={`chat-message-row ${
+                                  selectedMessageIds.includes(notification.id)
+                                    ? "selected"
+                                    : ""
+                                }`}
+                                onPointerDown={() =>
+                                  startMessageLongPress(notification.id)
                                 }
+                                onPointerUp={cancelMessageLongPress}
+                                onPointerLeave={cancelMessageLongPress}
+                                onPointerCancel={cancelMessageLongPress}
+                                onDoubleClick={(event) => {
+                                  event.preventDefault();
+                                  longPressTriggered.current = true;
+                                  setSelectionMode(true);
+                                  setSelectedMessageIds((previous) =>
+                                    previous.includes(notification.id)
+                                      ? previous
+                                      : [...previous, notification.id]
+                                  );
+                                }}
+                                onClick={() => {
+                                  if (longPressTriggered.current) {
+                                    longPressTriggered.current = false;
+                                    return;
+                                  }
+
+                                  if (selectionMode) {
+                                    toggleMessageSelection(notification.id);
+                                  } else {
+                                    handleNotificationClick(notification);
+                                  }
+                                }}
                                 role="button"
                                 tabIndex={0}
                                 onKeyDown={(event) => {
@@ -1176,19 +1458,42 @@ function Navbar() {
                                   }
                                 }}
                               >
+                                {selectionMode && (
+                                  <button
+                                    type="button"
+                                    className={`message-select-circle ${
+                                      selectedMessageIds.includes(
+                                        notification.id
+                                      )
+                                        ? "active"
+                                        : ""
+                                    }`}
+                                    onClick={(event) => {
+                                      event.stopPropagation();
+                                      toggleMessageSelection(notification.id);
+                                    }}
+                                    aria-label={
+                                      selectedMessageIds.includes(
+                                        notification.id
+                                      )
+                                        ? "Deselect message"
+                                        : "Select message"
+                                    }
+                                  >
+                                    {selectedMessageIds.includes(
+                                      notification.id
+                                    )
+                                      ? "✓"
+                                      : ""}
+                                  </button>
+                                )}
 
                                 <div className="chat-message-bubble">
+                                  <strong>{notification.title}</strong>
 
-                                  <strong>
-                                    {notification.title}
-                                  </strong>
-
-                                  <p>
-                                    {notification.message}
-                                  </p>
+                                  <p>{notification.message}</p>
 
                                   <div className="chat-message-footer">
-
                                     <small>
                                       {formatNotificationDate(
                                         notification.created_at
@@ -1198,35 +1503,24 @@ function Navbar() {
                                     {!notification.is_read && (
                                       <span className="notification-unread-dot" />
                                     )}
-
                                   </div>
-
                                 </div>
-
                               </div>
-
                             ))}
-
                           </div>
-
                         ))}
-
                       </div>
-
                     </div>
-
                   ) : selectedNotification ? (
-
                     /* INDIVIDUAL MESSAGE VIEW */
-
                     <div className="notification-detail">
-
                       <button
                         type="button"
                         className="notification-back"
                         onClick={handleBackToConversation}
+                        aria-label="Back to conversation"
                       >
-                        Back to conversation
+                        ←
                       </button>
 
                       <div className="notification-detail-title">
@@ -1242,19 +1536,12 @@ function Navbar() {
                       <div className="notification-detail-message">
                         {selectedNotification.message}
                       </div>
-
                     </div>
-
                   ) : (
-
                     /* MAIN MESSAGES LIST */
-
                     <>
-
                       <div className="notification-header">
-
                         <div className="notification-header-content">
-
                           <div className="notification-header-title">
                             Messages
                           </div>
@@ -1262,7 +1549,6 @@ function Navbar() {
                           <div className="notification-header-subtitle">
                             Your StudyVault messages
                           </div>
-
                         </div>
 
                         {unreadCount > 0 && (
@@ -1270,78 +1556,79 @@ function Navbar() {
                             {unreadCount} new
                           </span>
                         )}
-
                       </div>
 
                       <div className="notification-list">
-
                         {notificationLoading &&
                         notifications.length === 0 ? (
-
                           <div className="conversation-empty">
                             Loading messages...
                           </div>
-
                         ) : groupedConversations.length === 0 ? (
-
                           <div className="conversation-empty">
                             No messages yet.
                           </div>
-
                         ) : (
-
                           groupedConversations.map((conversation) => (
-
                             <button
                               type="button"
                               key={conversation.id}
                               className={`conversation-item ${
-                                conversation.unreadCount > 0
-                                  ? "unread"
-                                  : ""
+                                conversation.unreadCount > 0 ? "unread" : ""
                               }`}
                               onClick={async () => {
-  const unreadMessages = conversation.messages.filter(
-    (message) => !message.is_read
-  );
+                                const unreadMessages =
+                                  conversation.messages.filter(
+                                    (message) => !message.is_read
+                                  );
 
-  if (unreadMessages.length > 0) {
-    await Promise.all(
-      unreadMessages.map((message) =>
-        supabase
-          .from("notifications")
-          .update({ is_read: true })
-          .eq("id", message.id)
-      )
-    );
+                                if (unreadMessages.length > 0) {
+                                  await Promise.all(
+                                    unreadMessages.map((message) =>
+                                      supabase
+                                        .from("notifications")
+                                        .update({ is_read: true })
+                                        .eq("id", message.id)
+                                    )
+                                  );
 
-    setNotifications((prev) =>
-      prev.map((notification) =>
-        unreadMessages.some((message) => message.id === notification.id)
-          ? { ...notification, is_read: true }
-          : notification
-      )
-    );
-  }
+                                  setNotifications((previous) =>
+                                    previous.map((notification) =>
+                                      unreadMessages.some(
+                                        (message) =>
+                                          message.id === notification.id
+                                      )
+                                        ? {
+                                            ...notification,
+                                            is_read: true,
+                                          }
+                                        : notification
+                                    )
+                                  );
+                                }
 
-  setSelectedNotification(null);
-  setSelectedConversation({
-    ...conversation,
-    messages: conversation.messages.map((message) => ({
-      ...message,
-      is_read: true,
-    })),
-    unreadCount: 0,
-  });
-}}
+                                cancelMessageSelection();
+                                setSelectedNotification(null);
+                                setSelectedConversation({
+                                  ...conversation,
+                                  messages: conversation.messages.map(
+                                    (message) => ({
+                                      ...message,
+                                      is_read: true,
+                                    })
+                                  ),
+                                  unreadCount: 0,
+                                });
+                              }}
                             >
-
                               <div className="conversation-avatar">
-                                {conversation.icon}
+                                <img
+                                  src="/studyvault-logo.png"
+                                  alt="StudyVault CBU"
+                                />
                               </div>
 
                               <div className="conversation-content">
-
                                 <div className="conversation-name">
                                   {conversation.name}
                                 </div>
@@ -1358,7 +1645,6 @@ function Navbar() {
                                     conversation.latestMessage.created_at
                                   )}
                                 </div>
-
                               </div>
 
                               {conversation.unreadCount > 0 && (
@@ -1366,65 +1652,48 @@ function Navbar() {
                                   {conversation.unreadCount}
                                 </span>
                               )}
-
                             </button>
-
                           ))
-
                         )}
-
                       </div>
-
                     </>
-
                   )}
-
                 </div>
               )}
-
             </div>
 
             <span className="social-icon">f</span>
             <span className="social-icon">X</span>
-
           </div>
-
         </div>
       ) : (
-
         <div className="top-bar">
-
           <div className="top-brand">
-            <span className="home-icon">Home</span>
-            <span>Studyvault-CBU</span>
-          </div>
+          <Link to="/" className="home-icon" aria-label="Home">
+            🏠
+          </Link>
 
+          <span>Studyvault-CBU</span>
+        </div>
           <div className="top-phone">
             <span>Tel</span>
             <span>+260 771-179-560</span>
           </div>
 
           <div className="top-right">
-
             <span className="social-icon">f</span>
             <span className="social-icon">X</span>
 
             <Link to="/help" className="help-button">
               Help
             </Link>
-
           </div>
-
         </div>
-
       )}
 
       {/* MAIN NAVIGATION */}
-
       <nav className="navbar">
-
         <div className="logo">
-
           <img
             src="/studyvault-logo.png"
             alt="StudyVault CBU"
@@ -1433,15 +1702,32 @@ function Navbar() {
           <span className="logo-text">
             STUDYVAULT-CBU
           </span>
-
         </div>
 
         <div className="nav-links">
-
           <Link to="/">Home</Link>
+
           <Link to="/schools">Schools</Link>
-          <Link to="/courses">Courses</Link>
-          <Link to="/materials">Materials</Link>
+
+          <Link
+            to="/schools"
+            onClick={(event) => {
+              event.preventDefault();
+              openMyCourses();
+            }}
+          >
+            Courses
+          </Link>
+
+          <Link
+            to="/schools"
+            onClick={(event) => {
+              event.preventDefault();
+              openMyCourses();
+            }}
+          >
+            Materials
+          </Link>
 
           {!loggedInUser && (
             <>
@@ -1452,16 +1738,14 @@ function Navbar() {
 
           {loggedInUser && (
             <>
-
-              {!loggedInUser.trialUsed &&
-                !subscriptionActive && (
-                  <button
-                    className="trial-button"
-                    onClick={startFreeTrial}
-                  >
-                    Start 3-Day Free Trial
-                  </button>
-                )}
+              {!loggedInUser.trialUsed && !subscriptionActive && (
+                <button
+                  className="trial-button"
+                  onClick={startFreeTrial}
+                >
+                  Start 3-Day Free Trial
+                </button>
+              )}
 
               {trialActive && (
                 <span className="trial-status">
@@ -1479,34 +1763,23 @@ function Navbar() {
                     Trial Expired
                   </Link>
                 )}
-
             </>
           )}
-
         </div>
-
       </nav>
 
       {/* SIDE DRAWER */}
-
       {loggedInUser && (
         <>
-
           <div
-            className={`drawer-overlay ${
-              menuOpen ? "open" : ""
-            }`}
+            className={`drawer-overlay ${menuOpen ? "open" : ""}`}
             onClick={() => setMenuOpen(false)}
           />
 
           <div
-            className={`side-drawer ${
-              menuOpen ? "open" : ""
-            }`}
+            className={`side-drawer ${menuOpen ? "open" : ""}`}
           >
-
             <div className="drawer-heading">
-
               <button
                 className="drawer-close"
                 onClick={() => setMenuOpen(false)}
@@ -1516,7 +1789,6 @@ function Navbar() {
               </button>
 
               StudyVault Menu
-
             </div>
 
             <Link
@@ -1526,7 +1798,13 @@ function Navbar() {
             >
               Account Information
             </Link>
-
+            <Link
+              to="/study-timetable"
+              className="drawer-link"
+              onClick={() => setMenuOpen(false)}
+            >
+              📅 My Study Timetable
+            </Link>
             <Link
               to="/settings"
               className="drawer-link"
@@ -1565,12 +1843,9 @@ function Navbar() {
             >
               Logout
             </button>
-
           </div>
-
         </>
       )}
-
     </>
   );
 }

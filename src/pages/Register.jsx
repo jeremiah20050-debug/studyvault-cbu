@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { supabase } from "../supabaseClient";
 import "./Register.css";
 
@@ -16,7 +16,38 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [programmes, setProgrammes] = useState([]);
+  const [programmesLoading, setProgrammesLoading] = useState(true);
+  const [programmeError, setProgrammeError] = useState("");
+  
+   // LOAD PROGRAMMES FROM SUPABASE
+useEffect(() => {
+  const loadProgrammes = async () => {
+    try {
+      setProgrammesLoading(true);
+      setProgrammeError("");
 
+      const { data, error } = await supabase
+        .from("programmes")
+        .select("id, name")
+        .order("name", { ascending: true });
+
+      if (error) {
+        throw error;
+      }
+
+      setProgrammes(data || []);
+
+    } catch (error) {
+      console.error("Programme loading error:", error);
+      setProgrammeError("Unable to load programmes. Please refresh the page.");
+    } finally {
+      setProgrammesLoading(false);
+    }
+  };
+
+  loadProgrammes();
+}, []);
   // HANDLE INPUT CHANGES
   const handleChange = (e) => {
     let { name, value } = e.target;
@@ -537,15 +568,31 @@ function Register() {
             value={formData.programme}
             onChange={handleChange}
             required
+            disabled={programmesLoading || programmes.length === 0}
           >
             <option value="">
-              Programme
+              {programmesLoading
+                ? "Loading programmes..."
+                : programmes.length === 0
+                ? "No programmes available"
+                : "Select your programme"}
             </option>
 
-            <option value="Information Systems">
-              Information Systems
-            </option>
+            {programmes.map((programme) => (
+              <option
+                key={programme.id}
+                value={programme.name}
+              >
+                {programme.name}
+              </option>
+            ))}
           </select>
+
+          {programmeError && (
+            <p className="programme-error">
+              {programmeError}
+            </p>
+          )}
 
           {/* REGISTER */}
           <button

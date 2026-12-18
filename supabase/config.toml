@@ -1,0 +1,4 @@
+project_id = "cxiggxrxtquksphvxsik"
+
+[functions.admin-review-payment]
+verify_jwt = false

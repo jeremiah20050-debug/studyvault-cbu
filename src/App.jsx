@@ -30,6 +30,7 @@ import AdminSettings from "./pages/AdminSettings";
 import Schools from "./pages/Schools";
 import Programs from "./pages/Programs";
 import Courses from "./pages/Courses";
+import StudyTimetable from "./pages/StudyTimetable";
 import Materials from "./pages/Materials";
 import AdminPayments from "./pages/AdminPayments";
 
@@ -228,16 +229,9 @@ function App() {
   return (
     <Routes>
 
-      {/* STUDENT ACADEMIC STRUCTURE */}
-
       <Route path="/schools" element={<Schools />} />
-
       <Route path="/programs" element={<Programs />} />
-
       <Route path="/courses" element={<Courses />} />
-
-
-      {/* SUBSCRIPTION */}
 
       <Route
         path="/subscription"
@@ -249,31 +243,10 @@ function App() {
         }
       />
 
-
-      {/* ADMIN AUTHENTICATION */}
-
-      <Route
-        path="/admin-login"
-        element={<AdminLogin />}
-      />
-
-      <Route
-        path="/admin-register"
-        element={<AdminRegister />}
-      />
-
-      <Route
-        path="/admin-verify-email"
-        element={<AdminVerifyEmail />}
-      />
-
-      <Route
-        path="/admin-forgot-password"
-        element={<AdminForgotPassword />}
-      />
-
-
-      {/* ADMIN DASHBOARD */}
+      <Route path="/admin-login" element={<AdminLogin />} />
+      <Route path="/admin-register" element={<AdminRegister />} />
+      <Route path="/admin-verify-email" element={<AdminVerifyEmail />} />
+      <Route path="/admin-forgot-password" element={<AdminForgotPassword />} />
 
       <Route
         path="/admin-dashboard"
@@ -300,7 +273,18 @@ function App() {
             <AdminManageMaterials />
           </AdminProtectedRoute>
         }
-      />
+              />
+              <Route
+          path="/study-timetable"
+          element={
+            <ProtectedRoute>
+              <>
+                <Navbar />
+                <StudyTimetable />
+              </>
+            </ProtectedRoute>
+          }
+        />
 
       <Route
         path="/admin-profile"
@@ -365,84 +349,25 @@ function App() {
         }
       />
 
+      <Route path="/materials" element={<Materials />} />
 
-      {/* =====================================
-          DYNAMIC STUDY MATERIAL ROUTES
-          THESE WORK FOR ALL COURSES
-      ===================================== */}
-
-      <Route
-        path="/materials"
-        element={
-          <ProtectedRoute>
-            <Materials />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Course home: /materials/is212 */}
-
-      <Route
-        path="/materials/:courseCode"
-        element={
-          <ProtectedRoute>
-            <CourseMaterials />
-          </ProtectedRoute>
-        }
-      />
-
-      {/* Category: /materials/is212/notes */}
+      <Route path="/materials/:courseCode" element={<CourseMaterials />} />
 
       <Route
         path="/materials/:courseCode/:type"
-        element={
-          <ProtectedRoute>
-            <CourseMaterialContent />
-          </ProtectedRoute>
-        }
+        element={<CourseMaterialContent />}
       />
-
-      {/* Intake: /materials/is212/tests/2018-2019 */}
 
       <Route
         path="/materials/:courseCode/:type/:intake"
-        element={
-          <ProtectedRoute>
-            <CourseMaterialContent />
-          </ProtectedRoute>
-        }
+        element={<CourseMaterialContent />}
       />
 
-
-      {/* STUDENT AUTHENTICATION */}
-
-      <Route
-        path="/register"
-        element={<Register />}
-      />
-
-      <Route
-        path="/verify-email"
-        element={<VerifyEmail />}
-      />
-
-      <Route
-        path="/login"
-        element={<Login />}
-      />
-
-      <Route
-        path="/forgot-password"
-        element={<ForgotPassword />}
-      />
-
-      <Route
-        path="/reset-password"
-        element={<ResetPassword />}
-      />
-
-
-      {/* HELP */}
+      <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       <Route
         path="/help"
@@ -453,9 +378,6 @@ function App() {
           </>
         }
       />
-
-
-      {/* STUDENT PROFILE */}
 
       <Route
         path="/profile"
@@ -469,9 +391,6 @@ function App() {
         }
       />
 
-
-      {/* STUDENT SETTINGS */}
-
       <Route
         path="/settings"
         element={
@@ -483,9 +402,6 @@ function App() {
           </ProtectedRoute>
         }
       />
-
-
-      {/* PAYMENTS */}
 
       <Route
         path="/payments"
@@ -509,6 +425,8 @@ function App() {
 
             <Navbar />
 
+            {/* HERO */}
+
             <section className="hero">
               <div className="hero-content">
 
@@ -527,7 +445,7 @@ function App() {
 
                 <button
                   className="explore-button"
-                  onClick={() => window.location.href = "/schools"}
+                  onClick={() => navigate("/schools")}
                 >
                   Explore Materials →
                 </button>
@@ -575,16 +493,13 @@ function App() {
             <section className="popular-materials">
 
               <div className="section-heading">
-
                 <p>EXPLORE OUR RESOURCES</p>
-
                 <h2>Popular Study Materials</h2>
 
                 <span>
                   Find the study resources you need to prepare,
                   learn and succeed.
                 </span>
-
               </div>
 
               <div className="material-grid">
@@ -592,11 +507,7 @@ function App() {
                 <div className="material-card">
                   <h3>Lecture Notes</h3>
                   <p>Access course notes and learning materials.</p>
-
-                  <a
-                    href="/schools?resource=materials"
-                    className="material-button"
-                  >
+                  <a href="/schools?resource=materials" className="material-button">
                     View Materials →
                   </a>
                 </div>
@@ -604,11 +515,7 @@ function App() {
                 <div className="material-card">
                   <h3>Past Papers</h3>
                   <p>Practice with previous examination papers.</p>
-
-                  <a
-                    href="/schools?resource=past-papers"
-                    className="material-button"
-                  >
+                  <a href="/schools?resource=past-papers" className="material-button">
                     View Past Papers →
                   </a>
                 </div>
@@ -616,17 +523,12 @@ function App() {
                 <div className="material-card">
                   <h3>Exam Papers</h3>
                   <p>Prepare yourself with available exam resources.</p>
-
-                  <a
-                    href="/schools?resource=exam-papers"
-                    className="material-button"
-                  >
+                  <a href="/schools?resource=exam-papers" className="material-button">
                     View Exam Papers →
                   </a>
                 </div>
 
               </div>
-
             </section>
 
 
@@ -674,9 +576,214 @@ function App() {
                   </div>
 
                 </div>
+              </div>
+            </section>
+
+
+            {/* NEW SECTION: ACADEMIC ORGANISATION */}
+
+            <section className="sv-advert-section">
+              <div className="sv-advert-heading">
+                <span>YOUR ACADEMIC WORLD</span>
+                <h2>Everything Organised in One Place</h2>
+                <p>
+                  StudyVault makes it easier to find academic resources
+                  by organising learning materials around your CBU
+                  academic structure.
+                </p>
+              </div>
+
+              <div className="sv-advert-grid">
+
+                <div className="sv-advert-card">
+                  <div className="sv-advert-icon">🏫</div>
+                  <h3>Explore Schools</h3>
+                  <p>
+                    Discover academic schools and explore the
+                    different areas of study available.
+                  </p>
+                </div>
+
+                <div className="sv-advert-card">
+                  <div className="sv-advert-icon">🎓</div>
+                  <h3>Find Programmes</h3>
+                  <p>
+                    Explore programmes and find resources
+                    relevant to your academic journey.
+                  </p>
+                </div>
+
+                <div className="sv-advert-card">
+                  <div className="sv-advert-icon">📘</div>
+                  <h3>Browse Courses</h3>
+                  <p>
+                    Find individual courses and the learning
+                    resources available for each course.
+                  </p>
+                </div>
+
+              </div>
+            </section>
+
+
+            {/* NEW SECTION: LEARNING RESOURCES */}
+
+            <section className="sv-resources-section">
+              <div className="sv-advert-heading">
+                <span>YOUR LEARNING TOOLKIT</span>
+                <h2>Resources to Support Your Success</h2>
+                <p>
+                  Make your academic preparation easier with
+                  different types of learning resources.
+                </p>
+              </div>
+
+              <div className="sv-resources-grid">
+
+                <div className="sv-resource-card">
+                  <span>📚</span>
+                  <h3>Lecture Notes</h3>
+                  <p>
+                    Strengthen your understanding of course topics
+                    with useful learning notes.
+                  </p>
+                </div>
+
+                <div className="sv-resource-card">
+                  <span>📝</span>
+                  <h3>Tests & Quizzes</h3>
+                  <p>
+                    Practise your knowledge and prepare for
+                    continuous assessment activities.
+                  </p>
+                </div>
+
+                <div className="sv-resource-card">
+                  <span>📄</span>
+                  <h3>Past Papers</h3>
+                  <p>
+                    Familiarise yourself with different academic
+                    questions and examination formats.
+                  </p>
+                </div>
+
+                <div className="sv-resource-card">
+                  <span>🎥</span>
+                  <h3>Learning Videos</h3>
+                  <p>
+                    Support your studies with additional
+                    visual learning resources.
+                  </p>
+                </div>
+
+              </div>
+            </section>
+
+
+            {/* NEW SECTION: AFFORDABLE ACCESS */}
+
+            <section className="sv-pricing-section">
+
+              <div className="sv-advert-heading">
+                <span>STUDENT-FRIENDLY PRICING</span>
+                <h2>Affordable Plans for Your Studies</h2>
+                <p>
+                  Start with a free trial and choose an access plan
+                  that suits your academic needs.
+                </p>
+              </div>
+
+              <div className="sv-pricing-grid">
+
+                <div className="sv-price-card">
+                  <div className="sv-price-icon">🎁</div>
+                  <h3>Free Trial</h3>
+                  <h2>3 Days</h2>
+                  <p>
+                    New students can explore StudyVault
+                    with a three-day free trial.
+                  </p>
+                </div>
+
+                <div className="sv-price-card sv-price-featured">
+                  <div className="sv-price-icon">📅</div>
+                  <h3>Monthly Access</h3>
+                  <h2>K50</h2>
+                  <p>
+                    Enjoy 30 days of access to StudyVault
+                    academic resources.
+                  </p>
+                </div>
+
+                <div className="sv-price-card">
+                  <div className="sv-price-icon">🎓</div>
+                  <h3>Semester Access</h3>
+                  <h2>K250</h2>
+                  <p>
+                    Enjoy six months of access to your
+                    academic learning resources.
+                  </p>
+                </div>
 
               </div>
 
+            </section>
+
+
+            {/* NEW SECTION: STUDY ANYWHERE */}
+
+            <section className="sv-anywhere-section">
+
+              <div className="sv-anywhere-content">
+                <span>LEARNING WITHOUT LIMITS</span>
+
+                <h2>
+                  Your Learning Resources, Wherever You Are
+                </h2>
+
+                <p>
+                  Whether you are in your room, at the library,
+                  on campus or travelling, StudyVault helps you
+                  access your academic resources using your
+                  internet-connected device.
+                </p>
+
+                <div className="sv-benefits">
+                  <p>✓ Convenient online access</p>
+                  <p>✓ Designed for student learning</p>
+                  <p>✓ Access from different devices</p>
+                  <p>✓ Academic resources in one place</p>
+                </div>
+              </div>
+
+              <div className="sv-anywhere-visual">
+                <div className="sv-device">
+                  <div className="sv-device-logo">SV</div>
+                  <h3>STUDYVAULT</h3>
+                  <p>Learn. Prepare. Succeed.</p>
+                  <div className="sv-device-line"></div>
+                  <div className="sv-device-line short"></div>
+                  <div className="sv-device-line"></div>
+                </div>
+              </div>
+
+            </section>
+
+
+            {/* NEW SECTION: FINAL MESSAGE */}
+
+            <section className="sv-final-section">
+              <div>
+                <span>YOUR ACADEMIC JOURNEY STARTS HERE</span>
+                <h2>Prepare Today. Succeed Tomorrow.</h2>
+                <p>
+                  Your academic journey deserves the right resources.
+                  Make StudyVault part of your learning experience
+                  and take another step towards your educational goals.
+                </p>
+              </div>
+
+              <div className="sv-final-icon">🎓</div>
             </section>
 
 

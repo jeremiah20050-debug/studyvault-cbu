@@ -1721,3 +1721,335 @@ body {
     transform: scale(1);
   }
 }
+/* =====================================
+   STUDYVAULT NEW ADVERTISING SECTIONS
+===================================== */
+
+.sv-advert-section,
+.sv-resources-section,
+.sv-pricing-section {
+  padding: 85px 8%;
+}
+
+.sv-advert-section {
+  background: #ffffff;
+}
+
+.sv-resources-section {
+  background: #f4f7fb;
+}
+
+.sv-pricing-section {
+  background: #ffffff;
+}
+
+.sv-advert-heading {
+  max-width: 750px;
+  margin: 0 auto 45px;
+  text-align: center;
+}
+
+.sv-advert-heading > span,
+.sv-anywhere-content > span,
+.sv-final-section span {
+  color: #36ad70;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.sv-advert-heading h2 {
+  color: #172d55;
+  font-size: 32px;
+  margin: 15px 0;
+}
+
+.sv-advert-heading p {
+  color: #718096;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.sv-advert-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+}
+
+.sv-advert-card {
+  padding: 35px 25px;
+  background: #f5f8fc;
+  border-radius: 12px;
+  text-align: center;
+  border-bottom: 4px solid #36ad70;
+  transition: 0.3s;
+}
+
+.sv-advert-card:hover,
+.sv-resource-card:hover,
+.sv-price-card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 12px 30px rgba(23, 45, 85, 0.10);
+}
+
+.sv-advert-icon {
+  font-size: 42px;
+  margin-bottom: 15px;
+}
+
+.sv-advert-card h3,
+.sv-resource-card h3,
+.sv-price-card h3 {
+  color: #172d55;
+  font-size: 19px;
+}
+
+.sv-advert-card p,
+.sv-resource-card p,
+.sv-price-card p {
+  color: #718096;
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+/* LEARNING RESOURCES */
+
+.sv-resources-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.sv-resource-card {
+  padding: 30px 20px;
+  background: #ffffff;
+  border-radius: 12px;
+  text-align: center;
+  border: 1px solid #e8edf4;
+  transition: 0.3s;
+}
+
+.sv-resource-card > span {
+  font-size: 38px;
+}
+
+/* SUBSCRIPTION PRICING */
+
+.sv-pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 25px;
+  max-width: 1050px;
+  margin: auto;
+}
+
+.sv-price-card {
+  padding: 35px 25px;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  text-align: center;
+  transition: 0.3s;
+  background: white;
+}
+
+.sv-price-icon {
+  font-size: 38px;
+}
+
+.sv-price-card h2 {
+  font-size: 38px;
+  color: #36ad70;
+  margin: 15px 0;
+}
+
+.sv-price-featured {
+  background: #172d55;
+  border-color: #172d55;
+}
+
+.sv-price-featured h3 {
+  color: white;
+}
+
+.sv-price-featured p {
+  color: #d5e0ed;
+}
+
+/* STUDY ANYWHERE */
+
+.sv-anywhere-section {
+  padding: 85px 9%;
+  background: #172d55;
+  color: white;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 50px;
+  align-items: center;
+}
+
+.sv-anywhere-content h2 {
+  font-size: 34px;
+  line-height: 1.3;
+  margin: 18px 0;
+}
+
+.sv-anywhere-content > p {
+  color: #d6e1ef;
+  line-height: 1.9;
+  font-size: 15px;
+}
+
+.sv-benefits {
+  margin-top: 25px;
+}
+
+.sv-benefits p {
+  color: #9ce5bb;
+  font-weight: bold;
+  margin: 14px 0;
+}
+
+.sv-anywhere-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.sv-device {
+  width: 210px;
+  min-height: 260px;
+  padding: 30px 20px;
+  background: white;
+  border: 8px solid #334a6b;
+  border-radius: 22px;
+  color: #172d55;
+  text-align: center;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+.sv-device-logo {
+  width: 48px;
+  height: 48px;
+  margin: auto;
+  border-radius: 12px;
+  background: #36ad70;
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sv-device h3 {
+  font-size: 15px;
+  margin-top: 15px;
+}
+
+.sv-device p {
+  font-size: 11px;
+  color: #718096;
+}
+
+.sv-device-line {
+  height: 7px;
+  background: #e5eaf1;
+  border-radius: 10px;
+  margin-top: 15px;
+}
+
+.sv-device-line.short {
+  width: 65%;
+}
+
+/* FINAL ADVERTISING MESSAGE */
+
+.sv-final-section {
+  padding: 65px 9%;
+  background: linear-gradient(120deg, #e9f7ef, #f1f6fc);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+}
+
+.sv-final-section h2 {
+  color: #172d55;
+  font-size: 34px;
+  margin: 15px 0;
+}
+
+.sv-final-section p {
+  max-width: 750px;
+  color: #68758a;
+  line-height: 1.8;
+}
+
+.sv-final-icon {
+  font-size: 90px;
+}
+
+/* TABLET */
+
+@media (max-width: 900px) {
+  .sv-resources-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .sv-advert-grid,
+  .sv-pricing-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .sv-anywhere-section {
+    padding: 65px 6%;
+  }
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .sv-advert-section,
+  .sv-resources-section,
+  .sv-pricing-section {
+    padding: 60px 6%;
+  }
+
+  .sv-advert-heading h2 {
+    font-size: 25px;
+  }
+
+  .sv-advert-grid,
+  .sv-resources-grid,
+  .sv-pricing-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sv-anywhere-section {
+    grid-template-columns: 1fr;
+    padding: 60px 7%;
+    text-align: center;
+  }
+
+  .sv-anywhere-content h2 {
+    font-size: 27px;
+  }
+
+  .sv-benefits {
+    display: inline-block;
+    text-align: left;
+  }
+
+  .sv-final-section {
+    padding: 50px 7%;
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .sv-final-section h2 {
+    font-size: 26px;
+  }
+
+  .sv-final-icon {
+    font-size: 65px;
+  }
+}

@@ -25,8 +25,6 @@ function AdminDashboard() {
   // ADMIN PROFILE STATES
   // =====================================
 
-  const [showProfile, setShowProfile] = useState(false);
-
   const [profile, setProfile] = useState({
     full_name: "",
     email: "",
@@ -36,68 +34,65 @@ function AdminDashboard() {
     is_active: true,
   });
 
-  const [savingProfile, setSavingProfile] = useState(false);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-
- const [admin, setAdmin] = useState(() => {
-  try {
-    return JSON.parse(
-      sessionStorage.getItem("studyvaultAdmin") || "{}"
-    );
-  } catch {
-    return {};
-  }
-});
-
-// =====================================
-// AUTOMATIC ROLE REFRESH
-// =====================================
-
-useEffect(() => {
-  const refreshAdminRoles = async () => {
+  const [admin, setAdmin] = useState(() => {
     try {
-      const { data, error } = await supabase.functions.invoke(
-        "admin-check-permission",
-        {
-          body: {
-            requiredPermission: "dashboard",
-          },
-        }
+      return JSON.parse(
+        sessionStorage.getItem("studyvaultAdmin") || "{}"
       );
-
-      if (error) throw error;
-
-      if (data?.success && data?.admin) {
-        const updatedAdmin = {
-          ...admin,
-          ...data.admin,
-          roles: data.admin.roles || [],
-          permissions: data.permissions || [],
-        };
-
-        setAdmin(updatedAdmin);
-
-        sessionStorage.setItem(
-          "studyvaultAdmin",
-          JSON.stringify(updatedAdmin)
-        );
-      }
-    } catch (error) {
-      console.error("Automatic role refresh failed:", error);
+    } catch {
+      return {};
     }
-  };
+  });
 
-  refreshAdminRoles();
+  // =====================================
+  // AUTOMATIC ROLE REFRESH
+  // =====================================
 
-  const interval = setInterval(refreshAdminRoles, 30000);
+  useEffect(() => {
+    const refreshAdminRoles = async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke(
+          "admin-check-permission",
+          {
+            body: {
+              requiredPermission: "dashboard",
+            },
+          }
+        );
 
-  window.addEventListener("focus", refreshAdminRoles);
+        if (error) throw error;
 
-  return () => {
-    clearInterval(interval);
-    window.removeEventListener("focus", refreshAdminRoles);
-  };
-}, []);
+        if (data?.success && data?.admin) {
+          const updatedAdmin = {
+            ...admin,
+            ...data.admin,
+            roles: data.admin.roles || [],
+            permissions: data.permissions || [],
+          };
+
+          setAdmin(updatedAdmin);
+
+          sessionStorage.setItem(
+            "studyvaultAdmin",
+            JSON.stringify(updatedAdmin)
+          );
+        }
+      } catch (error) {
+        console.error("Automatic role refresh failed:", error);
+      }
+    };
+
+    refreshAdminRoles();
+
+    const interval = setInterval(refreshAdminRoles, 30000);
+
+    window.addEventListener("focus", refreshAdminRoles);
+
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", refreshAdminRoles);
+    };
+  }, []);
 
   // =====================================
   // ADMINISTRATOR ASSIGNED ROLES
@@ -118,38 +113,60 @@ useEffect(() => {
         : ["No roles assigned"];
 
   const roleLabel = displayedRoles.join(", ");
+
   // =====================================
-// ROLE-BASED MENU PERMISSIONS
-// =====================================
+  // ROLE-BASED MENU PERMISSIONS
+  // =====================================
 
-const isOwner =
-  admin.role === "owner" && assignedRoles.includes("Owner");
+  const isOwner = admin.role === "owner";
 
-const hasAdminRole = assignedRoles.includes("Admin");
+  // Only an explicitly assigned Admin role
+  // grants general administrator access.
+  const hasAdminRole = assignedRoles.includes("Admin");
 
-const canAccess = (section) => {
-  // Owner has access to everything
-  if (isOwner) return true;
+  const canAccess = (section) => {
+    if (isOwner) return true;
 
-  // Admin has access to everything except Administrators
-  if (hasAdminRole) {
-    return section !== "Administrators";
-  }
+    if (hasAdminRole) {
+      return section !== "Administrators";
+    }
 
- const permissions = {
-  "Upload Materials": ["Content Manager", "Academic Manager"],
-  "Manage Materials": ["Content Manager", "Academic Manager"],
-  Students: ["Support", "Academic Manager"],
-  Payments: ["Finance Manager"],
-  Announcements: ["Moderator"],
-  "Academic Structure": ["Academic Manager"],
-  Settings: [],
-  Administrators: [],
-};
-  return (permissions[section] || []).some((role) =>
-    assignedRoles.includes(role)
-  );
-};
+    const permissions = {
+      "Upload Materials": [
+        "Content Manager",
+        "Academic Manager",
+      ],
+
+      "Manage Materials": [
+        "Content Manager",
+        "Academic Manager",
+      ],
+
+      Students: [
+        "Support",
+        "Academic Manager",
+      ],
+
+      Payments: [
+        "Finance Manager",
+      ],
+
+      Announcements: [
+        "Moderator",
+      ],
+
+      "Academic Structure": [
+        "Academic Structure",
+        "Academic Manager",
+      ],
+
+      Settings: [],
+    };
+
+    return (permissions[section] || []).some((role) =>
+      assignedRoles.includes(role)
+    );
+  };
 
   // =====================================
   // LOAD DASHBOARD STATISTICS
@@ -178,10 +195,7 @@ const canAccess = (section) => {
           try {
             const responseBody = await error.context.clone().json();
 
-            console.error(
-              "EDGE FUNCTION RESPONSE:",
-              responseBody
-            );
+            console.error("EDGE FUNCTION RESPONSE:", responseBody);
 
             setErrorMessage(
               responseBody.failedAt ||
@@ -261,8 +275,6 @@ const canAccess = (section) => {
   const saveAdminProfile = async (e) => {
     e.preventDefault();
 
-    setSavingProfile(true);
-
     try {
       const { data: userData, error: userError } =
         await supabase.auth.getUser();
@@ -297,14 +309,10 @@ const canAccess = (section) => {
       }));
 
       alert("Admin profile updated successfully!");
-
-      setShowProfile(false);
     } catch (error) {
       console.error("Profile update error:", error);
 
       alert("Could not update profile: " + error.message);
-    } finally {
-      setSavingProfile(false);
     }
   };
 
@@ -328,8 +336,6 @@ const canAccess = (section) => {
       e.target.value = "";
       return;
     }
-
-    setUploadingPhoto(true);
 
     try {
       const { data: userData, error: userError } =
@@ -378,8 +384,6 @@ const canAccess = (section) => {
       console.error("Profile photo upload error:", error);
 
       alert("Photo upload failed: " + error.message);
-    } finally {
-      setUploadingPhoto(false);
     }
   };
 
@@ -407,60 +411,70 @@ const canAccess = (section) => {
 
         <nav className="admin-menu">
 
-  <button
-    className="active"
-    onClick={() => navigate("/admin-dashboard")}
-  >
-    Dashboard
-  </button>
+          <button
+            className="active"
+            onClick={() => navigate("/admin-dashboard")}
+          >
+            Dashboard
+          </button>
 
-  {canAccess("Upload Materials") && (
-    <button onClick={() => navigate("/admin-upload-materials")}>
-      Upload Materials
-    </button>
-  )}
+          {canAccess("Upload Materials") && (
+            <button onClick={() => navigate("/admin-upload-materials")}>
+              Upload Materials
+            </button>
+          )}
 
-  {canAccess("Manage Materials") && (
-    <button onClick={() => navigate("/admin-manage-materials")}>
-      Manage Materials
-    </button>
-  )}
+          {canAccess("Manage Materials") && (
+            <button onClick={() => navigate("/admin-manage-materials")}>
+              Manage Materials
+            </button>
+          )}
 
-  {canAccess("Students") && (
-    <button onClick={() => navigate("/admin-students")}>
-      Students
-    </button>
-  )}
+          {canAccess("Students") && (
+            <button onClick={() => navigate("/admin-students")}>
+              Students
+            </button>
+          )}
 
-  {canAccess("Payments") && (
-    <button onClick={() => navigate("/admin-payments")}>
-      Payments
-    </button>
-  )}
+          {canAccess("Payments") && (
+            <button onClick={() => navigate("/admin-payments")}>
+              Payments
+            </button>
+          )}
 
-  {canAccess("Announcements") && (
-    <button onClick={() => navigate("/admin-announcements")}>
-      Announcements
-    </button>
-  )}
-  {canAccess("Academic Structure") && (
-  <button onClick={() => navigate("/admin-academic-structure")}>
-    Academic Structure
-  </button>
-)}
-  {isOwner && (
-    <button onClick={() => navigate("/admin-administrators")}>
-      Administrators
-    </button>
-  )}
+          {canAccess("Announcements") && (
+            <button onClick={() => navigate("/admin-announcements")}>
+              Announcements
+            </button>
+          )}
 
-  {canAccess("Settings") && (
-    <button onClick={() => navigate("/admin-settings")}>
-      Settings
-    </button>
-  )}
+          {/* ACADEMIC STRUCTURE */}
 
-</nav>
+          {canAccess("Academic Structure") && (
+            <button
+              onClick={() => navigate("/admin-academic-structure")}
+            >
+              Academic Structure
+            </button>
+          )}
+
+          {/* ADMINISTRATORS */}
+
+          {isOwner && (
+            <button
+              onClick={() => navigate("/admin-administrators")}
+            >
+              Administrators
+            </button>
+          )}
+
+          {canAccess("Settings") && (
+            <button onClick={() => navigate("/admin-settings")}>
+              Settings
+            </button>
+          )}
+
+        </nav>
 
         <button
           className="admin-logout"
@@ -648,67 +662,41 @@ const canAccess = (section) => {
         <section className="dashboard-stats">
 
           <div className="stat-card">
-
             <span>Total Students</span>
-
-            <h2>
-              {loading ? "..." : stats.totalStudents}
-            </h2>
-
+            <h2>{loading ? "..." : stats.totalStudents}</h2>
             <small>Registered accounts</small>
-
           </div>
 
           <div className="stat-card">
-
             <span>Active Subscriptions</span>
-
-            <h2>
-              {loading ? "..." : stats.activeSubscriptions}
-            </h2>
-
+            <h2>{loading ? "..." : stats.activeSubscriptions}</h2>
             <small>Currently subscribed</small>
-
           </div>
 
           <div className="stat-card">
-
             <span>Total Materials</span>
-
-            <h2>
-              {loading ? "..." : stats.totalMaterials}
-            </h2>
-
+            <h2>{loading ? "..." : stats.totalMaterials}</h2>
             <small>Uploaded resources</small>
-
           </div>
 
           <div className="stat-card">
-
             <span>Total Payments (Pending)</span>
-
             <h2>
               {loading
                 ? "..."
                 : `K${Number(stats.totalPendingPayments).toFixed(2)}`}
             </h2>
-
             <small>Awaiting approval</small>
-
           </div>
 
           <div className="stat-card">
-
             <span>Total Payments Approved</span>
-
             <h2>
               {loading
                 ? "..."
                 : `K${Number(stats.totalApprovedPayments).toFixed(2)}`}
             </h2>
-
             <small>Successfully approved</small>
-
           </div>
 
         </section>
@@ -720,8 +708,8 @@ const canAccess = (section) => {
           <h2>Welcome to the Admin Panel</h2>
 
           <p>
-            Manage students, learning materials, subscriptions,
-            payments and announcements from one place.
+            Manage the academic structure of StudyVault-CBU
+            using your assigned administrator permissions.
           </p>
 
         </section>

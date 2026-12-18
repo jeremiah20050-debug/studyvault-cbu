@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import StudyVaultLoader from "../components/StudyVaultLoader";
 import "./CourseMaterialContent.css";
 
 function CourseMaterialContent() {
   const { courseCode, type, intake } = useParams();
+  const navigate = useNavigate();
 
   const [materials, setMaterials] = useState([]);
   const [intakes, setIntakes] = useState([]);
@@ -60,6 +61,11 @@ function CourseMaterialContent() {
       : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   };
 
+
+  // =====================================
+  // LOAD PUBLIC MATERIAL INFORMATION
+  // =====================================
+
   useEffect(() => {
     let mounted = true;
 
@@ -89,7 +95,8 @@ function CourseMaterialContent() {
           throw new Error("Course not found.");
         }
 
-        // Tests and Exam Papers are grouped by intake.
+        // TESTS AND EXAM PAPERS: SHOW INTAKES FIRST.
+
         if (requiresIntake && !intake) {
           const { data: materialRows, error: materialError } =
             await supabase
@@ -130,7 +137,8 @@ function CourseMaterialContent() {
 
         let selectedIntakeId = null;
 
-        // The intake URL parameter is the intake ID.
+        // GET SELECTED INTAKE.
+
         if (requiresIntake && intake) {
           const { data: intakeData, error: intakeError } =
             await supabase
@@ -151,6 +159,8 @@ function CourseMaterialContent() {
             setSelectedIntakeName(intakeData.name);
           }
         }
+
+        // LOAD MATERIALS.
 
         let query = supabase
           .from("materials")
@@ -183,12 +193,14 @@ function CourseMaterialContent() {
         if (mounted) {
           setMaterials(materialRows || []);
         }
+
       } catch (err) {
         console.error("Student materials error:", err);
 
         if (mounted) {
           setError(err.message || "Unable to load study materials.");
         }
+
       } finally {
         if (mounted) {
           setLoading(false);
@@ -201,30 +213,155 @@ function CourseMaterialContent() {
     return () => {
       mounted = false;
     };
+
   }, [courseCode, type, intake]);
 
-  // Open material inside StudyVault CBU.
+
+  // =====================================
+  // CHECK STUDENT SUBSCRIPTION
+  // =====================================
+
+  const checkStudentAccess = async () => {
+    try {
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+
+      // STUDENT MUST BE LOGGED IN.
+
+      if (authError || !user) {
+        navigate("/login");
+        return false;
+      }
+
+      // GET STUDENT SUBSCRIPTION INFORMATION.
+
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select(`
+          trial_used,
+          trial_end_date,
+          subscription_status,
+          subscription_end_date
+        `)
+        .eq("id", user.id)
+        .maybeSingle();
+
+      if (profileError) {
+        console.error("SUBSCRIPTION CHECK ERROR:", profileError);
+
+        alert("Unable to verify your subscription. Please try again.");
+        return false;
+      }
+
+      if (!profile) {
+        navigate("/payments");
+        return false;
+      }
+
+      const now = Date.now();
+
+      // CHECK FREE TRIAL.
+
+      const trialEnd = profile.trial_end_date
+        ? new Date(profile.trial_end_date).getTime()
+        : 0;
+
+      const trialActive =
+        profile.trial_used === true &&
+        profile.subscription_status === "trial" &&
+        Number.isFinite(trialEnd) &&
+        trialEnd > now;
+
+      // CHECK PAID SUBSCRIPTION.
+
+      const subscriptionEnd = profile.subscription_end_date
+        ? new Date(profile.subscription_end_date).getTime()
+        : 0;
+
+      const subscriptionActive =
+        profile.subscription_status === "active" &&
+        Number.isFinite(subscriptionEnd) &&
+        subscriptionEnd > now;
+
+      // ALLOW ACTIVE STUDENTS.
+
+      if (trialActive || subscriptionActive) {
+        return true;
+      }
+
+      // NO ACTIVE ACCESS.
+
+      navigate("/payments");
+      return false;
+
+    } catch (error) {
+      console.error("STUDENT ACCESS ERROR:", error);
+
+      alert("Unable to verify your access. Please try again.");
+
+      return false;
+    }
+  };
+
+
+  // =====================================
+  // OPEN MATERIAL
+  // =====================================
+
   const openMaterial = async (material) => {
+
     setViewerLoading(true);
+
     setViewerTitle(material.title);
     setViewerUrl("");
     setViewerType(material.file_type);
 
-    const { data, error } = await supabase.storage
-      .from("study-materials")
-      .createSignedUrl(material.file_path, 300);
+    try {
 
-    if (error || !data?.signedUrl) {
-      alert("Unable to open this document. Please try again.");
+      // FIRST CHECK LOGIN AND SUBSCRIPTION.
+
+      const hasAccess = await checkStudentAccess();
+
+      if (!hasAccess) {
+        setViewerLoading(false);
+        return;
+      }
+
+      // ONLY AUTHORIZED STUDENTS CAN REQUEST THE FILE.
+
+      const { data, error } = await supabase.storage
+        .from("study-materials")
+        .createSignedUrl(material.file_path, 300);
+
+      if (error || !data?.signedUrl) {
+        console.error("MATERIAL OPEN ERROR:", error);
+
+        alert("Unable to open this document. Please try again.");
+
+        setViewerLoading(false);
+        return;
+      }
+
+      setViewerUrl(data.signedUrl);
+
       setViewerLoading(false);
-      return;
-    }
 
-    setViewerUrl(data.signedUrl);
-    setViewerLoading(false);
+    } catch (error) {
+      console.error("OPEN MATERIAL ERROR:", error);
+
+      alert("Something went wrong while opening this material.");
+
+      setViewerLoading(false);
+    }
   };
 
-  // Close the material viewer.
+
+  // =====================================
+  // CLOSE VIEWER
+  // =====================================
+
   const closeViewer = () => {
     setViewerUrl("");
     setViewerTitle("");
@@ -232,9 +369,16 @@ function CourseMaterialContent() {
     setViewerLoading(false);
   };
 
+
+  // =====================================
+  // PAGE
+  // =====================================
+
   return (
     <div className="materials-page">
+
       <div className="materials-header">
+
         <p>STUDYVAULT CBU</p>
 
         <h1>
@@ -243,47 +387,73 @@ function CourseMaterialContent() {
 
         <span>
           {descriptions[type]}
+
           {selectedIntakeName
             ? ` Academic Intake: ${selectedIntakeName}.`
             : ""}
         </span>
+
       </div>
 
+
       <div className="materials-content">
+
         {loading ? (
+
           <StudyVaultLoader />
+
         ) : error ? (
+
           <div className="material-option">
             <h2>Unable to Load Materials</h2>
             <p>{error}</p>
           </div>
+
         ) : requiresIntake && !intake ? (
+
           <>
+
             <h2>Select Academic Intake</h2>
 
             {intakes.length === 0 ? (
+
               <div className="material-option">
                 <h2>No Uploads Yet</h2>
+
                 <p>
-                  No {title.toLowerCase()} have been uploaded for this course yet.
+                  No {title.toLowerCase()} have been uploaded
+                  for this course yet.
                 </p>
               </div>
+
             ) : (
+
               <div className="intake-options">
+
                 {intakes.map((item) => (
+
                   <Link
                     key={item.id}
                     to={`/materials/${courseCode}/${type}/${item.id}`}
                     className="intake-card"
                   >
+
                     <h3>{item.name}</h3>
+
                   </Link>
+
                 ))}
+
               </div>
+
             )}
+
           </>
+
         ) : materials.length === 0 ? (
+
           <div className="material-option">
+
             <h2>No Materials Available Yet</h2>
 
             <p>
@@ -291,16 +461,23 @@ function CourseMaterialContent() {
               for {safeCourseCode}
               {selectedIntakeName ? ` (${selectedIntakeName})` : ""}.
             </p>
+
           </div>
+
         ) : (
+
           <div className="uploaded-materials">
+
             {materials.map((material) => (
+
               <div className="document-row" key={material.id}>
+
                 <div className="document-icon">
                   {material.file_type === "video/mp4" ? "VIDEO" : "PDF"}
                 </div>
 
                 <div className="document-info">
+
                   <h3>{material.title}</h3>
 
                   <p>
@@ -309,9 +486,12 @@ function CourseMaterialContent() {
                       : material.file_type === "video/mp4"
                       ? "Video"
                       : "Study Material"}
+
                     {" · "}
+
                     {formatSize(material.file_size)}
                   </p>
+
                 </div>
 
                 <button
@@ -320,17 +500,30 @@ function CourseMaterialContent() {
                 >
                   View
                 </button>
+
               </div>
+
             ))}
+
           </div>
+
         )}
+
       </div>
 
-      {/* IN-PAGE MATERIAL VIEWER */}
+
+      {/* =====================================
+          IN-PAGE MATERIAL VIEWER
+      ===================================== */}
+
       {(viewerUrl || viewerLoading) && (
+
         <div className="material-viewer-overlay">
+
           <div className="material-viewer">
+
             <div className="material-viewer-header">
+
               <h3>{viewerTitle}</h3>
 
               <button
@@ -340,32 +533,44 @@ function CourseMaterialContent() {
               >
                 ✕
               </button>
+
             </div>
 
             {viewerLoading ? (
+
               <div className="material-viewer-loading">
                 <StudyVaultLoader />
               </div>
+
             ) : viewerType === "video/mp4" ? (
+
               <video
                 className="material-viewer-frame"
                 src={viewerUrl}
                 controls
                 controlsList="nodownload"
+                disablePictureInPicture
                 onContextMenu={(event) => event.preventDefault()}
               >
                 Your browser does not support video playback.
               </video>
+
             ) : (
+
               <iframe
                 src={`${viewerUrl}#toolbar=0&navpanes=0`}
                 title={viewerTitle}
                 className="material-viewer-frame"
               />
+
             )}
+
           </div>
+
         </div>
+
       )}
+
     </div>
   );
 }

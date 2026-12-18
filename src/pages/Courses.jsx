@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, Navigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import StudyVaultLoader from "../components/StudyVaultLoader";
 
 function Courses() {
   const location = useLocation();
+  console.log("WINDOW LOCATION:", window.location.href);
+console.log("REACT LOCATION:", location);
 
   const searchParams = new URLSearchParams(location.search);
   const selectedResource = searchParams.get("resource");
   const selectedProgramme = searchParams.get("programme");
-
+  if (!selectedProgramme) {
+    return <Navigate to="/schools" replace />;
+  }
+    console.log("COURSES URL:", location.search);
+  console.log("SELECTED PROGRAMME:", selectedProgramme);
   const [programme, setProgramme] = useState(null);
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);

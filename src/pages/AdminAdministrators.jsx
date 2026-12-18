@@ -4,32 +4,24 @@ import { supabase } from "../supabaseClient";
 import "./AdminAdministrators.css";
 
 function AdminAdministrators() {
-  // ACCESS CONTROL
   const [checkingAccess, setCheckingAccess] = useState(true);
   const [isOwner, setIsOwner] = useState(false);
 
-  // ADMINISTRATOR RECORDS
   const [administrators, setAdministrators] = useState([]);
   const [loadingAdministrators, setLoadingAdministrators] = useState(true);
 
-  // ADD ADMINISTRATOR FORM
   const [showAddForm, setShowAddForm] = useState(false);
   const [creatingAdmin, setCreatingAdmin] = useState(false);
 
-  // MANAGE ADMINISTRATOR MODAL
   const [selectedAdministrator, setSelectedAdministrator] = useState(null);
   const [showManageModal, setShowManageModal] = useState(false);
 
-  // EDIT ADMINISTRATOR ROLES
   const [showEditRoles, setShowEditRoles] = useState(false);
   const [editingRoles, setEditingRoles] = useState([]);
   const [savingRoles, setSavingRoles] = useState(false);
   const [roleToAddToAdmin, setRoleToAddToAdmin] = useState("");
 
-  // ACTIVATE / DEACTIVATE
   const [updatingStatus, setUpdatingStatus] = useState(false);
-
-  // REMOVE ADMINISTRATOR
   const [removingAdmin, setRemovingAdmin] = useState(false);
 
   // AVAILABLE ASSIGNABLE ROLES
@@ -41,9 +33,9 @@ function AdminAdministrators() {
     "Support",
     "Finance Manager",
     "Academic Manager",
+    "Academic Structure",
   ];
 
-  // ADD ADMINISTRATOR FORM DATA
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -75,7 +67,6 @@ function AdminAdministrators() {
         return;
       }
 
-      // Verify Owner permissions directly with Supabase
       const { data, error } = await supabase.functions.invoke(
         "admin-check-permission",
         {
@@ -417,20 +408,15 @@ function AdminAdministrators() {
               message;
 
             if (errorBody.databaseCode) {
-              message +=
-                "\nDatabase code: " + errorBody.databaseCode;
+              message += "\nDatabase code: " + errorBody.databaseCode;
             }
 
             if (errorBody.details) {
-              message +=
-                "\nDetails: " + errorBody.details;
+              message += "\nDetails: " + errorBody.details;
             }
 
           } catch (parseError) {
-            console.error(
-              "Could not read error response:",
-              parseError
-            );
+            console.error("Could not read error response:", parseError);
           }
         }
 
@@ -656,8 +642,6 @@ function AdminAdministrators() {
   return (
     <div className="admin-administrators-page">
 
-      {/* PAGE HEADER */}
-
       <div className="admin-administrators-header">
         <div>
           <h1>Administrators</h1>
@@ -676,8 +660,6 @@ function AdminAdministrators() {
           </button>
         )}
       </div>
-
-      {/* ADD ADMINISTRATOR FORM */}
 
       {showAddForm ? (
         <div className="admin-administrators-card">
@@ -871,8 +853,6 @@ function AdminAdministrators() {
 
       ) : (
 
-        /* ADMINISTRATOR ACCOUNTS TABLE */
-
         <div className="admin-administrators-card">
 
           <div className="admin-table-header">
@@ -992,8 +972,6 @@ function AdminAdministrators() {
         </div>
       )}
 
-      {/* MANAGE ADMINISTRATOR MODAL */}
-
       {showManageModal && selectedAdministrator && (
         <div
           className="admin-modal-overlay"
@@ -1023,8 +1001,6 @@ function AdminAdministrators() {
                 ×
               </button>
             </div>
-
-            {/* ADMINISTRATOR DETAILS */}
 
             <div className="admin-manage-details">
 
@@ -1069,8 +1045,6 @@ function AdminAdministrators() {
               </div>
 
             </div>
-
-            {/* EDIT ROLES PANEL */}
 
             {showEditRoles && (
               <div className="admin-edit-roles-panel">
@@ -1164,8 +1138,6 @@ function AdminAdministrators() {
 
               </div>
             )}
-
-            {/* MANAGEMENT ACTIONS */}
 
             {!showEditRoles && (
               <div className="admin-manage-actions">

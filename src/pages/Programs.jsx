@@ -47,7 +47,6 @@ function Programs() {
           throw new Error("No school was selected.");
         }
 
-        // Fetch schools from Supabase.
         const { data: schoolsData, error: schoolsError } =
           await supabase
             .from("schools")
@@ -56,7 +55,6 @@ function Programs() {
 
         if (schoolsError) throw schoolsError;
 
-        // Match the selected school using its database code or name.
         const selectedKey = normalize(selectedSchool);
 
         const matchedSchool = (schoolsData || []).find((item) => {
@@ -74,7 +72,6 @@ function Programs() {
 
         setSchool(matchedSchool);
 
-        // Fetch programmes belonging to the selected school.
         const { data: programmesData, error: programmesError } =
           await supabase
             .from("programmes")
@@ -107,7 +104,6 @@ function Programs() {
     };
   }, [selectedSchool]);
 
-  // Keep the selected resource when moving to Courses.
   const getProgramLink = (programId) => {
     const params = new URLSearchParams();
 
@@ -124,7 +120,7 @@ function Programs() {
     <div className="programs-page">
       <style>{`
         .programs-page {
-          padding: 50px 7%;
+          padding: 35px 7%;
           min-height: 80vh;
           background: #f5f7fc;
         }
@@ -132,47 +128,48 @@ function Programs() {
         .programs-header {
           text-align: center;
           background: #172d55;
-          padding: 40px 25px;
-          border-radius: 20px;
-          margin: 0 auto 50px;
-          max-width: 1000px;
-          border-bottom: 5px solid #36ad70;
+          padding: 30px 20px;
+          border-radius: 16px;
+          margin: 0 auto 35px;
+          max-width: 900px;
+          border-bottom: 4px solid #36ad70;
         }
 
         .programs-eyebrow {
           display: inline-block;
           color: #172d55;
           background: #ffffff;
-          padding: 9px 18px;
+          padding: 7px 14px;
           border-radius: 30px;
-          font-size: 12px;
+          font-size: 11px;
           font-weight: 700;
-          letter-spacing: 1.5px;
-          margin-bottom: 15px;
+          letter-spacing: 1.2px;
+          margin-bottom: 12px;
         }
 
         .programs-header h1 {
-          font-size: 32px;
+          font-size: 27px;
           color: #ffffff;
-          margin-bottom: 15px;
+          margin-bottom: 10px;
           font-weight: 800;
         }
 
         .programs-header p {
           color: #ffffff;
-          font-size: 16px;
-          line-height: 1.8;
-          max-width: 700px;
+          font-size: 14px;
+          line-height: 1.6;
+          max-width: 650px;
           margin: 0 auto;
         }
 
         .programs-content {
-          display: grid;
-          grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-          gap: 30px;
-          max-width: 1100px;
-          margin: auto;
-        }
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(230px, 280px));
+        justify-content: start;
+        gap: 20px;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
 
         .program-link {
           display: block;
@@ -184,86 +181,89 @@ function Programs() {
           position: relative;
           overflow: hidden;
           background: white;
-          padding: 35px 28px;
-          min-height: 240px;
-          border-radius: 20px;
+          padding: 22px 20px;
+          min-height: 185px;
+          border-radius: 14px;
           border: 1px solid #e2e8f0;
-          box-shadow: 0 8px 25px rgba(23, 45, 85, 0.07);
+          box-shadow: 0 5px 16px rgba(23, 45, 85, 0.06);
           transition: 0.3s ease;
         }
 
         .program-card:hover {
-          transform: translateY(-10px);
-          box-shadow: 0 20px 40px rgba(23, 45, 85, 0.15);
+          transform: translateY(-5px);
+          box-shadow: 0 12px 25px rgba(23, 45, 85, 0.12);
           border-color: #36ad70;
         }
 
         .program-number {
           position: absolute;
-          top: 22px;
-          right: 25px;
-          font-size: 13px;
+          top: 15px;
+          right: 18px;
+          font-size: 11px;
           font-weight: bold;
           color: #94a3b8;
         }
 
         .program-icon {
-          width: 65px;
-          height: 65px;
+          width: 48px;
+          height: 48px;
           display: flex;
           align-items: center;
           justify-content: center;
           background: #eef4ff;
-          border-radius: 16px;
-          font-size: 30px;
-          margin-bottom: 25px;
+          border-radius: 12px;
+          font-size: 23px;
+          margin-bottom: 16px;
         }
 
         .program-card h2 {
           color: #172d55;
-          font-size: 20px;
-          margin-bottom: 12px;
+          font-size: 17px;
+          margin-bottom: 8px;
+          line-height: 1.4;
         }
 
         .program-card p {
           color: #64748b;
-          font-size: 14px;
-          line-height: 1.7;
+          font-size: 13px;
+          line-height: 1.6;
         }
 
         .program-arrow {
           display: inline-block;
-          margin-top: 22px;
+          margin-top: 15px;
           color: #36ad70;
+          font-size: 13px;
           font-weight: bold;
         }
 
         .no-programs {
           text-align: center;
-          padding: 60px 20px;
+          padding: 40px 20px;
           background: #ffffff;
-          border-radius: 18px;
-          max-width: 700px;
+          border-radius: 16px;
+          max-width: 650px;
           margin: auto;
-          box-shadow: 0 8px 25px rgba(23, 45, 85, 0.05);
+          box-shadow: 0 5px 16px rgba(23, 45, 85, 0.05);
         }
 
         .no-programs h2 {
           color: #172d55;
-          margin-bottom: 12px;
+          margin-bottom: 10px;
         }
 
         .no-programs p {
           color: #64748b;
-          line-height: 1.7;
+          line-height: 1.6;
         }
 
         .back-schools {
           display: inline-block;
-          margin-bottom: 25px;
+          margin-bottom: 20px;
           color: #172d55;
           text-decoration: none;
           font-weight: bold;
+          font-size: 14px;
         }
 
         .back-schools:hover {
@@ -272,24 +272,45 @@ function Programs() {
 
         @media (max-width: 600px) {
           .programs-page {
-            padding: 35px 5%;
+            padding: 25px 5%;
           }
 
           .programs-header {
-            padding: 30px 18px;
+            padding: 25px 16px;
+            margin-bottom: 25px;
           }
 
           .programs-header h1 {
-            font-size: 25px;
+            font-size: 23px;
           }
 
           .programs-header p {
-            font-size: 14px;
+            font-size: 13px;
           }
 
           .programs-content {
             grid-template-columns: 1fr;
-            gap: 18px;
+            gap: 14px;
+          }
+
+          .program-card {
+            min-height: auto;
+            padding: 20px;
+          }
+
+          .program-icon {
+            width: 43px;
+            height: 43px;
+            font-size: 21px;
+            margin-bottom: 12px;
+          }
+
+          .program-card h2 {
+            font-size: 16px;
+          }
+
+          .program-arrow {
+            margin-top: 12px;
           }
         }
       `}</style>
