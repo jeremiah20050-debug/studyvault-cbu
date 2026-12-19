@@ -486,65 +486,105 @@ function StudyTimetable() {
   };
 
   // MARK TODAY AS STUDIED
-  const toggleTodayCompletion = async () => {
-    try {
-      if (!studentId) return;
+ // MARK TODAY AS STUDIED — REQUIRE MATERIAL ACTIVITY
+const toggleTodayCompletion = async () => {
+  try {
+    if (!studentId) return;
 
-      const today = weekDates.find(
-        (day) => day.dateKey === todayKey
-      );
+    const today = weekDates.find(
+      (day) => day.dateKey === todayKey
+    );
 
-      if (!today) return;
+    if (!today) return;
 
-      if ((schedule[today.id] || []).length === 0) {
-        return;
-      }
+    const plannedCourseIds = schedule[today.id] || [];
 
-      const alreadyCompleted = completionLog[todayKey] === true;
-
-      const updatedLog = {
-        ...completionLog,
-        [todayKey]: !alreadyCompleted,
-      };
-
-      setSaving(true);
-      setMessage("");
-      setErrorMessage("");
-
-      const { error } = await supabase
-        .from("student_timetables")
-        .update({
-          completion_log: updatedLog,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("student_id", studentId);
-
-      if (error) throw error;
-
-      // UPDATE THE HISTORY WITH THE NEW COMPLETION STATUS.
-      await saveWeeklyRecord(
-        studentId,
-        schedule,
-        updatedLog
-      );
-
-      setCompletionLog(updatedLog);
-
-      setMessage(
-        alreadyCompleted
-          ? "Today's study record has been unchecked."
-          : "Congratulations! Today's study has been completed."
-      );
-    } catch (error) {
-      console.error("STUDY TRACKING ERROR:", error);
-
-      setErrorMessage(
-        error.message || "Unable to update study progress."
-      );
-    } finally {
-      setSaving(false);
+    if (plannedCourseIds.length === 0) {
+      throw new Error("You have no courses scheduled for today.");
     }
-  };
+
+    const alreadyCompleted = completionLog[todayKey] === true;
+
+    setSaving(true);
+    setMessage("");
+    setErrorMessage("");
+
+    // CHECK MATERIAL ACTIVITY WHEN MARKING AS STUDIED.
+    // UNCHECKING AN ALREADY COMPLETED DAY DOES NOT REQUIRE ACTIVITY.
+    if (!alreadyCompleted) {
+      const { data: activityRows, error: activityError } =
+        await supabase
+          .from("student_daily_material_activity")
+          .select("course_id")
+          .eq("student_id", studentId)
+          .eq("activity_date", todayKey)
+          .in("course_id", plannedCourseIds);
+
+      if (activityError) throw activityError;
+
+      const studiedCourseIds = new Set(
+        (activityRows || []).map((row) => String(row.course_id))
+      );
+
+      const missingCourses = plannedCourseIds
+        .filter(
+          (courseId) =>
+            !studiedCourseIds.has(String(courseId))
+        )
+        .map((courseId) => {
+          const course = courseMap[courseId];
+          return course?.course_code || "Unknown course";
+        });
+
+      if (missingCourses.length > 0) {
+        throw new Error(
+          `Please open at least one study material for ${missingCourses.join(
+            ", "
+          )} before marking today as studied.`
+        );
+      }
+    }
+
+    const updatedLog = {
+      ...completionLog,
+      [todayKey]: !alreadyCompleted,
+    };
+
+    const { error } = await supabase
+      .from("student_timetables")
+      .update({
+        completion_log: updatedLog,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("student_id", studentId);
+
+    if (error) throw error;
+
+    await saveWeeklyRecord(
+      studentId,
+      schedule,
+      updatedLog
+    );
+
+    setCompletionLog(updatedLog);
+
+    setMessage(
+      alreadyCompleted
+        ? "Today's study record has been unchecked."
+        : "Congratulations! You completed all your scheduled courses today."
+    );
+
+  } catch (error) {
+    console.error("STUDY TRACKING ERROR:", error);
+
+    setErrorMessage(
+      error.message || "Unable to update study progress."
+    );
+
+  } finally {
+    setSaving(false);
+  }
+};
 
   // GET DAY STATUS
   const getDayStatus = (dayId, dateKey) => {
@@ -973,6 +1013,18 @@ function StudyTimetable() {
           opacity: 0.6;
           cursor: not-allowed;
         }
+          .study-action-error {
+            margin-top: 8px;
+            padding: 9px 10px;
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            font-size: 11px;
+            line-height: 1.5;
+            width: 190px;
+            max-width: 100%;
+          }
 
         .calendar-legend {
           display: flex;
@@ -1560,17 +1612,25 @@ function StudyTimetable() {
                               Rest Day
                             </span>
                           ) : day.dateKey === todayKey ? (
-                            <button
-                              className={`study-check-button ${
-                                status === "completed" ? "checked" : ""
-                              }`}
-                              onClick={toggleTodayCompletion}
-                              disabled={saving}
-                            >
-                              {status === "completed"
-                                ? "✓ Studied"
-                                : "☐ Mark Studied"}
-                            </button>
+                            <div>
+                              <button
+                                className={`study-check-button ${
+                                  status === "completed" ? "checked" : ""
+                                }`}
+                                onClick={toggleTodayCompletion}
+                                disabled={saving}
+                              >
+                                {status === "completed"
+                                  ? "✓ Studied"
+                                  : "☐ Mark Studied"}
+                              </button>
+
+                              {errorMessage && (
+                                <div className="study-action-error">
+                                  ⚠️ {errorMessage}
+                                </div>
+                              )}
+                            </div>
                           ) : day.dateKey < todayKey ? (
                             <span style={{ color: "#94a3b8" }}>
                               Day ended
@@ -1777,12 +1837,6 @@ function StudyTimetable() {
         {message && (
           <div className="timetable-message">
             {message}
-          </div>
-        )}
-
-        {errorMessage && (
-          <div className="timetable-error">
-            {errorMessage}
           </div>
         )}
       </div>

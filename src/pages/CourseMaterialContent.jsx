@@ -14,6 +14,8 @@ function CourseMaterialContent() {
   const [viewerUrl, setViewerUrl] = useState("");
   const [viewerTitle, setViewerTitle] = useState("");
   const [viewerType, setViewerType] = useState("");
+  const [courseId, setCourseId] = useState(null);
+  const [currentMaterial, setCurrentMaterial] = useState(null);
   const [viewerLoading, setViewerLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -94,6 +96,7 @@ function CourseMaterialContent() {
         if (!course) {
           throw new Error("Course not found.");
         }
+        setCourseId(course.id);
 
         // TESTS AND EXAM PAPERS: SHOW INTAKES FIRST.
 
@@ -315,6 +318,7 @@ function CourseMaterialContent() {
     setViewerLoading(true);
 
     setViewerTitle(material.title);
+    setCurrentMaterial(material);
     setViewerUrl("");
     setViewerType(material.file_type);
 
@@ -356,7 +360,50 @@ function CourseMaterialContent() {
       setViewerLoading(false);
     }
   };
+// RECORD DAILY STUDY ACTIVITY
+const recordStudyActivity = async (activityType) => {
+  try {
+    if (!courseId || !currentMaterial?.id) return;
 
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) return;
+
+    const now = new Date();
+
+    const activityDate = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, "0"),
+      String(now.getDate()).padStart(2, "0"),
+    ].join("-");
+
+    const { error } = await supabase
+      .from("student_daily_material_activity")
+      .upsert(
+        {
+          student_id: user.id,
+          course_id: courseId,
+          material_id: String(currentMaterial.id),
+          activity_date: activityDate,
+          activity_type: activityType,
+          updated_at: new Date().toISOString(),
+        },
+        {
+          onConflict: "student_id,course_id,activity_date",
+        }
+      );
+
+    if (error) throw error;
+
+    console.log("DAILY STUDY ACTIVITY RECORDED:", activityType);
+
+  } catch (error) {
+    console.error("DAILY STUDY ACTIVITY ERROR:", error);
+  }
+};
 
   // =====================================
   // CLOSE VIEWER
@@ -545,13 +592,14 @@ function CourseMaterialContent() {
             ) : viewerType === "video/mp4" ? (
 
               <video
-                className="material-viewer-frame"
-                src={viewerUrl}
-                controls
-                controlsList="nodownload"
-                disablePictureInPicture
-                onContextMenu={(event) => event.preventDefault()}
-              >
+              className="material-viewer-frame"
+              src={viewerUrl}
+              controls
+              controlsList="nodownload"
+              disablePictureInPicture
+              onContextMenu={(event) => event.preventDefault()}
+              onPlay={() => recordStudyActivity("video_played")}
+            >
                 Your browser does not support video playback.
               </video>
 
@@ -561,6 +609,7 @@ function CourseMaterialContent() {
                 src={`${viewerUrl}#toolbar=0&navpanes=0`}
                 title={viewerTitle}
                 className="material-viewer-frame"
+                onLoad={() => recordStudyActivity("pdf_opened")}
               />
 
             )}
