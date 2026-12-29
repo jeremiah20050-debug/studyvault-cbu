@@ -2117,3 +2117,212 @@ body {
     margin-top: 0;
   }
 }
+/* =====================================
+   STUDYVAULT HOMEPAGE - MOBILE PORTRAIT
+===================================== */
+
+@media screen and (max-width: 600px) {
+
+  .website {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  /* TOP BAR */
+  .website .top-bar {
+    min-height: 38px;
+    height: auto;
+    padding: 8px 10px !important;
+    display: flex;
+    justify-content: center !important;
+    gap: 8px;
+  }
+
+  .website .top-brand {
+    display: none;
+  }
+
+  .website .top-phone {
+    position: static !important;
+    transform: none !important;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  .website .top-links {
+    display: none;
+  }
+
+  /* NAVIGATION */
+  .website .home-navbar {
+    min-height: auto;
+    height: auto;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .website .home-logo {
+    justify-content: center;
+    gap: 7px;
+  }
+
+  .website .home-logo img {
+    width: 42px !important;
+    height: 42px !important;
+  }
+
+  .website .home-logo h1 {
+    font-size: 20px !important;
+    letter-spacing: 1px !important;
+  }
+
+  .website .home-nav-links {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .website .home-nav-links a {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  .website .home-nav-links a:nth-child(3),
+  .website .home-nav-links a:nth-child(4) {
+    padding: 7px 12px;
+  }
+
+  /* HERO */
+  .website .home-hero {
+    width: 100%;
+    min-height: 460px;
+    padding: 35px 18px;
+    align-items: flex-start;
+  }
+
+  .website .hero-content {
+    width: 100%;
+    max-width: 100%;
+    margin-top: 0;
+    z-index: 3;
+  }
+
+  .website .hero-content h3 {
+    font-size: 14px;
+    letter-spacing: 1px;
+    line-height: 1.4;
+  }
+
+  .website .hero-content h1 {
+    font-size: 43px;
+    line-height: 1;
+  }
+
+  .website .hero-content h1 span {
+    font-size: 37px;
+    letter-spacing: 2px;
+  }
+
+  .website .hero-description {
+    max-width: 90%;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .website .explore-button {
+    padding: 11px 17px;
+    font-size: 13px;
+  }
+
+  /* STUDENT IMAGE */
+  .website .hero-student {
+    width: 190px !important;
+    height: auto;
+    max-width: 55%;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+  }
+
+  .website .hero-student img {
+    width: 100% !important;
+    max-width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  /* FEATURE CARDS */
+  .website .home-features {
+    grid-template-columns: 1fr;
+    gap: 15px;
+    padding: 20px 15px;
+  }
+
+  .website .feature-card {
+    min-height: 150px;
+    padding: 25px 20px;
+  }
+
+  /* POPULAR MATERIALS */
+  .website .popular-materials {
+    padding: 45px 15px;
+    width: 100%;
+  }
+
+  .website .section-heading h2 {
+    font-size: 27px;
+    line-height: 1.2;
+  }
+
+  .website .section-heading span {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .website .material-grid {
+    width: 100%;
+    grid-template-columns: 1fr;
+    gap: 15px;
+  }
+
+  .website .material-card {
+    width: 100%;
+    min-width: 0;
+    padding: 25px 20px;
+  }
+
+  /* WHY STUDYVAULT */
+  .website .why-studyvault {
+    padding: 50px 20px;
+  }
+
+  .website .why-content h2 {
+    font-size: 29px;
+    line-height: 1.2;
+  }
+
+  .website .why-features {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+
+  /* FOOTER */
+  .website .footer {
+    padding: 40px 20px 20px;
+  }
+
+  .website .footer-content {
+    flex-direction: column;
+    gap: 25px;
+  }
+
+  .website .footer-links {
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+}
