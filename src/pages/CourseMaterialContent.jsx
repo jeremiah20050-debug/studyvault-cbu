@@ -606,7 +606,7 @@ const recordStudyActivity = async (activityType) => {
             ) : (
 
               <iframe
-                src={`${viewerUrl}#toolbar=0&navpanes=0`}
+                src={`${viewerUrl}#toolbar=1&navpanes=0&scrollbar=1&view=FitH&zoom=page-width`}
                 title={viewerTitle}
                 className="material-viewer-frame"
                 onLoad={() => recordStudyActivity("pdf_opened")}
